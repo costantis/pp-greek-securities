@@ -20,7 +20,7 @@ securities:
     source: 3k_pdf
     currency: EUR
     quote_kind: nav
-    pdf_match: "greek value"
+    pdf_match: "Greek Value Μετοχικό Εσωτερικού - Ε"
 
   - isin: GRF000365004
     name: 3K International Equity - Class E
@@ -28,7 +28,7 @@ securities:
     source: 3k_pdf
     currency: EUR
     quote_kind: nav
-    pdf_match: "μετοχικό διεθνές"
+    pdf_match: "Μετοχικό Διεθνές - E"
 
   - isin: XS2800678224
     name: Air Baltic Corporation 2024-2029
