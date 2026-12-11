@@ -125,9 +125,9 @@ def collect(years: int = 3, verbose: bool = False):
             logging.error("No prices parsed for %s (%s); no output written.",
                           sec["isin"], sec["name"])
             continue
-        added = merge_quotes(sec["isin"], by_date.values())
-        logging.info("%s: %d dates; %d new; coverage %s to %s",
-                     sec["isin"], len(by_date), added, min(by_date), max(by_date))
+        merge_quotes(sec["isin"], by_date.values(), replace=True)
+        logging.info("%s: wrote %d dates; coverage %s to %s",
+                     sec["isin"], len(by_date), min(by_date), max(by_date))
     return gathered
 
 if __name__ == "__main__":
