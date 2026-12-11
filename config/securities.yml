@@ -12,7 +12,7 @@ securities:
     source: 3k_pdf
     currency: EUR
     quote_kind: nav
-    pdf_match: "3K Τράπεζα Αττικής Premier Income Ομολογιακό Κατηγορία Μεριδίου Ε"
+    pdf_match: "Τράπεζα Αττικής Premier Income Ομολογιακό"
 
   - isin: GRF000135001
     name: 3K Greek Value Domestic Equity - Class E
