@@ -16,13 +16,13 @@ from bs4 import BeautifulSoup
 from .common import ROOT, merge_quotes
 
 INDEX_URL = "https://www.3kip.gr/el/daily-prices"
-DATE_RE = re.compile(r"(?<!\\d)(\\d{1,2}/\\d{1,2}/\\d{2,4})(?!\\d)")
-NUM_RE = re.compile(r"(?<![A-Za-z])[-+]?\\d[\\d.]*,\\d{2,8}|(?<![A-Za-z])[-+]?\\d+\\.\\d{2,8}")
+DATE_RE = re.compile(r"(?<!\d)(\d{1,2}/\d{1,2}/\d{2,4})(?!\d)")
+NUM_RE = re.compile(r"(?<![A-Za-z])[-+]?\d[\d.]*,\d{2,8}|(?<![A-Za-z])[-+]?\d+\.\d{2,8}")
 
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKD", s.casefold())
     s = "".join(c for c in s if not unicodedata.combining(c))
-    return re.sub(r"\\s+", " ", s).strip()
+    return re.sub(r"\s+", " ", s).strip()
 
 def parse_date(s: str) -> date:
     for fmt in ("%d/%m/%Y", "%d/%m/%y"):
@@ -34,11 +34,11 @@ def parse_date(s: str) -> date:
 
 def pdf_text(content: bytes) -> str:
     with fitz.open(stream=content, filetype="pdf") as doc:
-        return "\\n".join(page.get_text("text", sort=True) for page in doc)
+        return "\n".join(page.get_text("text", sort=True) for page in doc)
 
 def extract_fund_rows(text: str, securities: list[dict]) -> dict[str, list[dict]]:
     output = {s["isin"]: [] for s in securities}
-    lines = [re.sub(r"\\s+", " ", x).strip() for x in text.splitlines() if x.strip()]
+    lines = [re.sub(r"\s+", " ", x).strip() for x in text.splitlines() if x.strip()]
     # Expected bulletin row layout: fund, date, total assets, units, NAV, subscription, redemption.
     # This positional assumption MUST be checked against current 3K PDFs before production use.
     for line in lines:
