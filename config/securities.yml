@@ -1,0 +1,87 @@
+settings:
+  currency: EUR
+  history_years: 3
+  timezone: Europe/Athens
+  request_timeout_seconds: 45
+  request_delay_seconds: 0.15
+
+securities:
+  - isin: GRF000455003
+    name: 3K / Attica Bank Premier Income Bond Fund - Class E
+    type: mutual_fund
+    source: 3k_pdf
+    currency: EUR
+    quote_kind: nav
+    pdf_match: "premier income"
+
+  - isin: GRF000135001
+    name: 3K Greek Value Domestic Equity - Class E
+    type: mutual_fund
+    source: 3k_pdf
+    currency: EUR
+    quote_kind: nav
+    pdf_match: "greek value"
+
+  - isin: GRF000365004
+    name: 3K International Equity - Class E
+    type: mutual_fund
+    source: 3k_pdf
+    currency: EUR
+    quote_kind: nav
+    pdf_match: "μετοχικό διεθνές"
+
+  - isin: XS2800678224
+    name: Air Baltic Corporation 2024-2029
+    type: bond
+    source: broker_csv_pending
+    currency: EUR
+    quote_kind: clean_or_dirty_must_confirm
+    status: "No validated automatic source yet"
+
+  - isin: GRF000212008
+    name: Alpha fund - verify exact official name
+    type: mutual_fund
+    source: broker_csv_pending
+    currency: EUR
+    quote_kind: nav
+    status: "Confirm official name and source before automation"
+
+  - isin: GR0026445610
+    name: Greek Treasury Bill
+    type: treasury_bill
+    source: broker_csv_pending
+    currency: EUR
+    quote_kind: broker_valuation
+    status: "Confirm whether broker quote is price per 100 or amount"
+
+  - isin: GRF000411006
+    name: Eurobank fund - verify exact official name
+    type: mutual_fund
+    source: broker_csv_pending
+    currency: EUR
+    quote_kind: nav
+    status: "Confirm official name and source before automation"
+
+  - isin: GRF000462009
+    name: Eurobank fund - verify exact official name
+    type: mutual_fund
+    source: broker_csv_pending
+    currency: EUR
+    quote_kind: nav
+    status: "Confirm official name and source before automation"
+
+  - isin: GRC3931237D6
+    name: Metlen bond
+    type: bond
+    source: broker_csv_pending
+    currency: EUR
+    quote_kind: clean_or_dirty_must_confirm
+    status: "Confirm clean/dirty convention"
+
+  - isin: GRC281121BD8
+    name: Elvalhalcor bond
+    type: bond
+    source: broker_csv_pending
+    currency: EUR
+    quote_kind: clean_or_dirty_must_confirm
+    status: "Confirm clean/dirty convention"
