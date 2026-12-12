@@ -44,6 +44,8 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Börse Frankfurt XFRA daily specialist closing price; clean price"
+    source_config:
+      mic: XFRA
 
   - isin: GRF000212008
     name: Alpha Global Allocation Μικτό Classic
