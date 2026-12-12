@@ -9,12 +9,9 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-from .common import merge_quotes
+from .common import merge_quotes, securities_for_source
 
 BASE_URL = "https://api.boerse-frankfurt.de/v1/data/price_history"
-ISIN = "XS2800678224"
-MIC = "XFRA"
-NAME = "Air Baltic Corporation 14.5% 2024-2029"
 # The public Börse Frankfurt website uses these request headers for its
 # undocumented JSON API. The values are generated per request.
 API_SALT = "w4ivc1ATTGta6njAZzMbkL3kJwxMfEAKDa3MNr"
@@ -91,13 +88,13 @@ def extract_quotes(payload: dict, isin: str, mic: str,
     return sorted(quotes, key=lambda row: row["date"])
 
 
-def fetch_history(session: requests.Session, start_date: date, end_date: date,
-                  timeout: int = 45) -> dict:
+def fetch_history(session: requests.Session, isin: str, mic: str,
+                  start_date: date, end_date: date, timeout: int = 45) -> dict:
     params = {
         "limit": 50,
         "offset": 0,
-        "isin": ISIN,
-        "mic": MIC,
+        "isin": isin,
+        "mic": mic,
         "minDate": start_date.isoformat(),
         "maxDate": end_date.isoformat(),
         "cleanSplit": "false",
@@ -114,10 +111,15 @@ def fetch_history(session: requests.Session, start_date: date, end_date: date,
 
 
 def collect(days: int = 7, timeout: int = 45,
-            request_delay: float = 0.2) -> int:
-    """Collect Frankfurt XFRA daily clean closing prices, append-only."""
+            request_delay: float = 0.2) -> dict[str, int]:
+    """Collect configured Frankfurt daily clean closing prices, append-only."""
     if days < 1:
         raise ValueError("days must be at least 1")
+
+    securities = securities_for_source("boerse_frankfurt_xfra")
+    if not securities:
+        logging.info("No securities configured for Börse Frankfurt XFRA")
+        return {}
 
     # Use Frankfurt's local date; the scheduled workflow runs after the bond
     # trading session has ended (17:30 CET).
@@ -126,26 +128,38 @@ def collect(days: int = 7, timeout: int = 45,
 
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
+    added_by_isin = {}
     try:
-        payload = fetch_history(session, start_date, today, timeout)
-        quotes = extract_quotes(payload, ISIN, MIC, start_date, today)
-        if not quotes:
-            raise RuntimeError(
-                f"Börse Frankfurt returned no XFRA daily closing prices for {ISIN} "
-                f"between {start_date} and {today}"
-            )
+        for index, security in enumerate(securities):
+            isin = security["isin"]
+            mic = str((security.get("source_config") or {}).get("mic", "XFRA")).upper()
+            if index and request_delay:
+                time.sleep(request_delay)
+            payload = fetch_history(session, isin, mic, start_date, today, timeout)
+            quotes = extract_quotes(payload, isin, mic, start_date, today)
+            if not quotes:
+                logging.warning(
+                    "Börse Frankfurt returned no %s daily closing prices for %s "
+                    "between %s and %s", mic, isin, start_date, today
+                )
+                continue
 
-        for quote in quotes:
-            logging.info(
-                "Börse Frankfurt XFRA %s (%s): clean close %.5f dated %s",
-                ISIN, NAME, quote["close"], quote["date"],
-            )
+            for quote in quotes:
+                logging.info(
+                    "Börse Frankfurt %s %s (%s): clean close %.5f dated %s",
+                    mic, isin, security["name"], quote["close"], quote["date"],
+                )
 
-        added = merge_quotes(ISIN, quotes, overwrite_existing=False)
-        logging.info("Börse Frankfurt XFRA %s: appended %d new quote date(s)", ISIN, added)
-        return added
+            added = merge_quotes(isin, quotes, overwrite_existing=False)
+            added_by_isin[isin] = added
+            logging.info("Börse Frankfurt %s %s: appended %d new quote date(s)", mic, isin, added)
+
+        if not added_by_isin:
+            raise RuntimeError("Börse Frankfurt returned no prices for any configured security")
+        return added_by_isin
     finally:
         session.close()
+
 
 
 if __name__ == "__main__":
