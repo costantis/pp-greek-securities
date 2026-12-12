@@ -44,6 +44,7 @@ jobs:
       - name: Collect Borsa Italiana BTP closing prices (append-only)
         run: python -m src.main --source borsa-italiana --days 7
       - name: Collect Air Baltic Frankfurt XFRA daily clean closing price (append-only)
+        continue-on-error: true
         run: python -m src.main --source boerse-frankfurt --days 7
       - name: Commit quote JSON
         run: |
