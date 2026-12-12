@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 from datetime import date, timedelta
 from urllib.parse import urljoin
@@ -14,16 +13,6 @@ URLS = {
     "german": "https://divvydiary.com/de/air-baltic-corporation-a-s-16-5-24-29-anleihe-XS2800678224",
     "www_english": "https://www.divvydiary.com/en/air-baltic-corporation-a-s-16-5-24-29-bond-XS2800678224",
     "search_page": "https://divvydiary.com/en/symbols?securityTypes=BOND",
-}
-HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/131.0.0.0 Safari/537.36"
-    ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9,de;q=0.8",
-    "Referer": "https://divvydiary.com/en/",
 }
 
 
@@ -64,7 +53,7 @@ def browser_probe() -> None:
             print(f"browser_final_url={page.url}", flush=True)
             print(f"browser_title={page.title()}", flush=True)
             body = re.sub(r"\\s+", " ", page.locator("body").inner_text(timeout=15000))
-            print("browser_body=" + body[:3500], flush=True)
+            print("browser_body=" + body[:3000], flush=True)
 
             print("browser_responses:", flush=True)
             for status, url in responses:
@@ -84,6 +73,9 @@ def browser_probe() -> None:
                     if js_response.status != 200:
                         continue
                     js_text = js_response.text()
+                    if "/symbols/:isin/quotes" in js_text:
+                        pos = js_text.find("/symbols/:isin/quotes")
+                        print("QUOTES_ENDPOINT_CONTEXT=" + js_text[max(0, pos-1800):pos+2200], flush=True)
                     patterns = [
                         r'["\']https?://api\\.divvydiary\\.com[^"\']+',
                         r'["\'][^"\']{0,100}(?:history|historical|price|quote|chart|timeseries)[^"\']{0,100}["\']',
@@ -95,12 +87,25 @@ def browser_probe() -> None:
                     if found:
                         print("JS_ASSET=" + js_url, flush=True)
                         for item in sorted(found):
-                            print("JS_CANDIDATE=" + item[:500], flush=True)
+                            if "quotes" in item.lower() or "history" in item.lower():
+                                print("JS_CANDIDATE=" + item[:500], flush=True)
                 except Exception as exc:
                     print(f"JS_SCAN_ERROR={js_url} {type(exc).__name__}: {exc}", flush=True)
 
-            # The returns endpoint exposes startQuote and endQuote. Test whether
-            # changing 'from' yields a dated quote suitable for historical backfill.
+            print("direct_quotes_endpoint_tests:", flush=True)
+            base = "https://api.divvydiary.com/symbols/XS2800678224/quotes"
+            for suffix in ("", "?timeframe=1Y", "?timeframe=MAX", "?from=2024-01-01", "?from=2026-12-01"):
+                try:
+                    api_response = page.request.get(base + suffix, timeout=30000)
+                    payload_text = api_response.text()
+                    print(
+                        f"QUOTES_TEST url={base + suffix} status={api_response.status} "
+                        f"type={api_response.headers.get('content-type')} body={payload_text[:12000]}",
+                        flush=True,
+                    )
+                except Exception as exc:
+                    print(f"QUOTES_TEST suffix={suffix} ERROR={type(exc).__name__}: {exc}", flush=True)
+
             print("returns_endpoint_date_sampling:", flush=True)
             for offset in range(7, 0, -1):
                 from_date = date(2026, 12, 12) - timedelta(days=offset)
@@ -111,11 +116,9 @@ def browser_probe() -> None:
                 try:
                     api_response = page.request.get(api_url, timeout=30000)
                     payload = api_response.json() if api_response.ok else {}
-                    start_quote = payload.get("startQuote", {})
-                    end_quote = payload.get("endQuote", {})
                     print(
                         f"FROM={from_date} STATUS={api_response.status} "
-                        f"START={start_quote} END={end_quote}",
+                        f"START={payload.get('startQuote', {})} END={payload.get('endQuote', {})}",
                         flush=True,
                     )
                 except Exception as exc:
@@ -136,8 +139,6 @@ def main() -> None:
         return
 
     session = requests.Session()
-    session.headers.update(HEADERS)
-
     for label, url in [*URLS.items(), ("robots_txt", "https://divvydiary.com/robots.txt")]:
         print(f"\\n=== {label} ===", flush=True)
         try:
@@ -145,25 +146,16 @@ def main() -> None:
         except requests.RequestException as exc:
             print(f"request_error={type(exc).__name__}: {exc}", flush=True)
             continue
-
         print(
             f"status={response.status_code} final_url={response.url} "
-            f"content_type={response.headers.get('Content-Type', '')} "
-            f"bytes={len(response.content)}",
+            f"content_type={response.headers.get('Content-Type', '')} bytes={len(response.content)}",
             flush=True,
         )
-        if response.status_code != 200:
-            print(response.text[:500].replace("\\n", " "), flush=True)
-            continue
-
-        soup = BeautifulSoup(response.text, "html.parser")
-        print("title=" + (soup.title.get_text(" ", strip=True) if soup.title else "(none)"), flush=True)
-        print("exact_isin_present=" + str("XS2800678224" in response.text), flush=True)
-        page_text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True))
-        print("body_excerpt=" + page_text[:1200], flush=True)
-        if label == "robots_txt":
+        if response.status_code == 200 and label != "robots_txt":
+            soup = BeautifulSoup(response.text, "html.parser")
+            print("title=" + (soup.title.get_text(" ", strip=True) if soup.title else "(none)"), flush=True)
+        elif label == "robots_txt":
             print("robots_body=" + response.text, flush=True)
-
     session.close()
 
 
