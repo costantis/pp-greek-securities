@@ -11,31 +11,43 @@ from .common import ROOT, merge_quotes, parse_decimal
 
 URL = "https://www.alphamutual.gr/el/ta-amoivaia-kefalaia-mas/alpha-global-allocation-mikto-classic"
 ISIN = "GRF000212008"
-DATE_PRICE_RE = re.compile(
-    r"Καθαρή\s+τιμή\s+μεριδίου\s*\(\s*(\d{2}\.\d{2}\.\d{4})\s*\)"
-    r"\s*([0-9][0-9.]*,[0-9]+)\s*€?",
-    re.IGNORECASE,
-)
+DATE_RE = re.compile(r"\((\d{2}\.\d{2}\.\d{4})\)")
 
 
 def extract_quote(html: str) -> dict:
-    """Extract the fund's published NAV date and value from its official product page."""
+    """Extract the NAV from the dedicated statistics row on Alpha's product page."""
     soup = BeautifulSoup(html, "html.parser")
-    text = soup.get_text(" ", strip=True)
+    page_text = soup.get_text(" ", strip=True)
 
-    if ISIN not in text:
+    if ISIN not in page_text:
         raise ValueError(f"Expected ISIN {ISIN} was not found on the Alpha fund page")
 
-    match = DATE_PRICE_RE.search(text)
-    if not match:
-        raise ValueError("Could not find 'Καθαρή τιμή μεριδίου (date)' followed by a NAV")
+    panel = soup.select_one("div.s-product-stats__panel__cont")
+    if panel is None:
+        raise ValueError("Alpha product statistics panel not found")
 
-    quote_date = datetime.strptime(match.group(1), "%d.%m.%Y").date()
-    nav = parse_decimal(match.group(2))
-    if nav <= 0:
-        raise ValueError(f"Invalid non-positive NAV: {nav}")
+    for row in panel.select(".s-product-stats__info__row"):
+        columns = row.select(".s-product-stats__info__col")
+        if len(columns) < 2:
+            continue
 
-    return {"date": quote_date.isoformat(), "close": nav}
+        label = columns[0].get_text(" ", strip=True)
+        if not label.casefold().startswith("καθαρή τιμή μεριδίου".casefold()):
+            continue
+
+        date_match = DATE_RE.search(label)
+        if not date_match:
+            raise ValueError(f"Could not extract valuation date from Alpha NAV label: {label!r}")
+
+        value_text = columns[1].get_text(" ", strip=True).replace("€", "")
+        nav = parse_decimal(value_text)
+        if nav <= 0:
+            raise ValueError(f"Invalid non-positive NAV: {nav}")
+
+        quote_date = datetime.strptime(date_match.group(1), "%d.%m.%Y").date()
+        return {"date": quote_date.isoformat(), "close": nav}
+
+    raise ValueError("Alpha NAV row ('Καθαρή τιμή μεριδίου') not found in statistics panel")
 
 
 def collect(timeout: int = 45) -> dict:
@@ -52,7 +64,6 @@ def collect(timeout: int = 45) -> dict:
     response = session.get(URL, timeout=timeout)
 
     # Capture only non-sensitive response metadata and a short body excerpt.
-    # This helps identify a CDN/WAF denial without logging cookies or full pages.
     if response.status_code >= 400:
         diagnostic_headers = {
             key: response.headers.get(key)
