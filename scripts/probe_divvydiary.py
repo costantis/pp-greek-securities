@@ -1,0 +1,86 @@
+from __future__ import annotations
+
+import json
+import re
+from urllib.parse import urljoin, urlparse
+
+import requests
+from bs4 import BeautifulSoup
+
+URL = "https://divvydiary.com/en/air-baltic-corporation-a-s-16-5-24-29-bond-XS2800678224"
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9,de;q=0.8",
+    "Referer": "https://divvydiary.com/en/",
+}
+
+
+def main() -> None:
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    for label, url in (
+        ("bond_page", URL),
+        ("robots_txt", "https://divvydiary.com/robots.txt"),
+    ):
+        print(f"\n=== {label} ===", flush=True)
+        try:
+            response = session.get(url, timeout=30)
+        except requests.RequestException as exc:
+            print(f"request_error={type(exc).__name__}: {exc}", flush=True)
+            continue
+
+        print(
+            f"status={response.status_code} final_url={response.url} "
+            f"content_type={response.headers.get('Content-Type', '')} "
+            f"bytes={len(response.content)}",
+            flush=True,
+        )
+        if response.status_code != 200:
+            print(response.text[:500].replace("\n", " "), flush=True)
+            continue
+
+        soup = BeautifulSoup(response.text, "html.parser")
+        print("title=" + (soup.title.get_text(" ", strip=True) if soup.title else "(none)"), flush=True)
+        print("exact_isin_present=" + str("XS2800678224" in response.text), flush=True)
+
+        page_text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True))
+        for marker in ("XS2800678224", "XFRA", "Quote Currency", "Value", "Air Baltic", "16.5"):
+            pos = page_text.lower().find(marker.lower())
+            if pos >= 0:
+                print(f"TEXT[{marker}]={page_text[max(0, pos-160):pos+600]}", flush=True)
+
+        print("script_sources:", flush=True)
+        for tag in soup.find_all("script", src=True):
+            print(urljoin(response.url, tag["src"]), flush=True)
+
+        # Report inline JSON/data references and likely price/history endpoints.
+        candidates = set()
+        patterns = [
+            r"""https?[^"'\\s<>]+""",
+            r"""(?:/|\\./)[^"'\\s<>]*(?:api|graphql|price|quote|history|bond|security)[^"'\\s<>]*""",
+        ]
+        for pattern in patterns:
+            candidates.update(re.findall(pattern, response.text, flags=re.I))
+        print("candidate_urls:", flush=True)
+        for item in sorted(candidates):
+            if any(k in item.lower() for k in ("api", "graphql", "price", "quote", "history", "bond", "security")):
+                print(urljoin(response.url, item)[:700], flush=True)
+
+        # Extract script blocks containing the exact ISIN or likely price keys.
+        for idx, tag in enumerate(soup.find_all("script")):
+            raw = tag.string or tag.get_text()
+            if "XS2800678224" in raw or re.search(r'"(?:price|quote|isin|exchange|mic)"', raw, re.I):
+                compact = re.sub(r"\\s+", " ", raw)
+                print(f"INLINE_SCRIPT[{idx}]={compact[:1800]}", flush=True)
+
+    session.close()
+
+
+if __name__ == "__main__":
+    main()
