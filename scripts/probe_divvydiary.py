@@ -7,7 +7,12 @@ from urllib.parse import urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup
 
-URL = "https://divvydiary.com/en/air-baltic-corporation-a-s-16-5-24-29-bond-XS2800678224"
+URLS = {
+    "english": "https://divvydiary.com/en/air-baltic-corporation-a-s-16-5-24-29-bond-XS2800678224",
+    "german": "https://divvydiary.com/de/air-baltic-corporation-a-s-16-5-24-29-anleihe-XS2800678224",
+    "www_english": "https://www.divvydiary.com/en/air-baltic-corporation-a-s-16-5-24-29-bond-XS2800678224",
+    "search_page": "https://divvydiary.com/en/symbols?securityTypes=BOND",
+}
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -24,10 +29,7 @@ def main() -> None:
     session = requests.Session()
     session.headers.update(HEADERS)
 
-    for label, url in (
-        ("bond_page", URL),
-        ("robots_txt", "https://divvydiary.com/robots.txt"),
-    ):
+    for label, url in [*URLS.items(), ("robots_txt", "https://divvydiary.com/robots.txt")]:
         print(f"\n=== {label} ===", flush=True)
         try:
             response = session.get(url, timeout=30)
@@ -50,11 +52,13 @@ def main() -> None:
         print("exact_isin_present=" + str("XS2800678224" in response.text), flush=True)
 
         page_text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True))
+        print("body_excerpt=" + page_text[:1600], flush=True)
         for marker in ("XS2800678224", "XFRA", "Quote Currency", "Value", "Air Baltic", "16.5"):
             pos = page_text.lower().find(marker.lower())
             if pos >= 0:
                 print(f"TEXT[{marker}]={page_text[max(0, pos-160):pos+600]}", flush=True)
 
+        print("robots_directives_not_checked_here", flush=True)
         print("script_sources:", flush=True)
         for tag in soup.find_all("script", src=True):
             print(urljoin(response.url, tag["src"]), flush=True)
