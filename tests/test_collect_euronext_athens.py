@@ -27,6 +27,7 @@ def euronext_xlsx():
         ["GRC281121BD8", "ELHAB1", 97.0],
         ["GRC3371241B9", "OTOELB1", 101.25],
         ["GRC1451259D4", "GEKTERNAB4", 99.125],
+        ["GRC2451266D7", "LMDB4", 97.89],
         ["XS2800678224", "OTHER", 88.0],
     ])
 
@@ -37,6 +38,7 @@ def test_extracts_only_configured_bonds_by_exact_isin(euronext_xlsx):
         "GRC281121BD8": {"date": "2026-12-11", "close": 97.0},
         "GRC3371241B9": {"date": "2026-12-11", "close": 101.25},
         "GRC1451259D4": {"date": "2026-12-11", "close": 99.125},
+        "GRC2451266D7": {"date": "2026-12-11", "close": 97.89},
     }
 
 
