@@ -50,6 +50,20 @@ def collect(timeout: int = 45) -> dict:
         "Accept-Language": "el-GR,el;q=0.9,en;q=0.8",
     })
     response = session.get(URL, timeout=timeout)
+
+    # Capture only non-sensitive response metadata and a short body excerpt.
+    # This helps identify a CDN/WAF denial without logging cookies or full pages.
+    if response.status_code >= 400:
+        diagnostic_headers = {
+            key: response.headers.get(key)
+            for key in ("Server", "Via", "CF-Ray", "X-Cache", "Content-Type", "Retry-After")
+            if response.headers.get(key) is not None
+        }
+        body_excerpt = re.sub(r"\s+", " ", response.text[:800]).strip()
+        logging.error(
+            "Alpha HTTP failure: status=%s final_url=%s headers=%s body_excerpt=%r",
+            response.status_code, response.url, diagnostic_headers, body_excerpt,
+        )
     response.raise_for_status()
     quote = extract_quote(response.text)
 
