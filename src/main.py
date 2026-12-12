@@ -18,7 +18,7 @@ def main():
         collect_3k(args.years, args.verbose, args.days)
     if args.source in ("ethe", "all"):
         collect_ethe(days=args.days or 7)
-    logging.info("Automatic adapters for Eurobank and the bond securities are not enabled yet.")
+    logging.info("Automatic adapters for bond securities are not enabled yet.")
 
 
 if __name__ == "__main__":
