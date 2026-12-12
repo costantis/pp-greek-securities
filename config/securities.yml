@@ -37,10 +37,10 @@ securities:
   - isin: XS2800678224
     name: Air Baltic Corporation 2024-2029
     type: bond
-    source: broker_csv_pending
+    source: boerse_frankfurt_xfra
     currency: EUR
-    quote_kind: clean_or_dirty_must_confirm
-    status: "No validated automatic source yet"
+    quote_kind: clean_price
+    status: "Börse Frankfurt XFRA daily specialist closing price; clean price"
 
   - isin: GRF000212008
     name: Alpha Global Allocation Μικτό Classic
