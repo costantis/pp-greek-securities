@@ -113,3 +113,19 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Official Euronext Athens Excel closing price; clean price"
+
+  - isin: IT0005421703
+    name: BTP 1.80% March 2041
+    type: bond
+    source: borsa_italiana_btp
+    currency: EUR
+    quote_kind: clean_price
+    status: "Borsa Italiana MOT historical chart closing price; unadjusted"
+
+  - isin: IT0005583486
+    name: BTP Valore March 2030
+    type: bond
+    source: borsa_italiana_btp
+    currency: EUR
+    quote_kind: clean_price
+    status: "Borsa Italiana MOT historical chart closing price; unadjusted"
