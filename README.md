@@ -38,22 +38,51 @@ For example, a bond quoted by Euronext Athens:
     status: "Official Euronext Athens closing price; clean price"
 ```
 
-Use the appropriate `type`, `source`, `currency` and `quote_kind`. The configuration is the project's security inventory; some collectors also have their own explicit instrument registries, which must be updated in the next step.
+Use the appropriate `type`, `source`, `currency` and `quote_kind`. The configuration is the single security inventory. All existing collectors now read their instrument lists and source-specific identifiers from this file; adding another security to an existing source does not require editing Python code.
 
-### 2. Register the security with its collector
+### 2. Add the source-specific fields
 
-Update the matching source-specific registry. Adding a row to `config/securities.yml` alone is not sufficient for collectors that use hard-coded registries.
+Put all source-specific matching information under `source_config` in the same security entry. The existing collectors read these values directly from `config/securities.yml`; do not add the ISIN to a Python tuple or dictionary.
 
-| Source | Files to update | What to add |
+| Source | Required source-specific fields | Matching method |
 |---|---|---|
-| 3K PDF | `config/securities.yml` | Set `source: 3k_pdf`, add the exact `pdf_match` text used in the bulletin, and set `daily_enabled: true`. Leave it false until the PDF row and NAV position have been verified. |
-| 3K via ETE | `src/collect_3k_ethe.py` and `config/securities.yml` | Add the ISIN to the `ISINS` tuple. The collector matches the first report column by exact ISIN. |
-| Alpha / Eurobank / other ETE fund | `src/collect_ethe.py` and `config/securities.yml` | Add an entry to `FUNDS` keyed by ISIN, with the exact report fund name, `company_id`, `category` and the fund's reference URL. The report row is matched by exact fund name (case-insensitive); do not use partial or fuzzy matching. |
-| Euronext Athens bond | `src/collect_euronext_athens.py` and `config/securities.yml` | Add the ISIN and its exact exchange symbol to `BONDS`. The collector reads the closing-price column from the official daily Excel file. |
-| Borsa Italiana BTP | `src/collect_borsa_italiana.py` and `config/securities.yml` | Add the ISIN and a descriptive name to `BONDS`. Confirm that the instrument is available on the supported XMIL/MOT history endpoint and that the returned instrument code matches the ISIN. |
+| 3K PDF | `pdf_match` and `daily_enabled` (top-level fields) | Normalized fund name in the daily bulletin. Verify the row and NAV position before enabling daily collection. |
+| 3K via ETE | None beyond the ISIN | Exact ISIN in the first report column. Use `additional_sources: [3k_ethe]` when the same fund is also collected by the 3K PDF adapter. |
+| Alpha / Eurobank / other ETE fund | `source_config.fund_name`, `company_id`, `category` | Exact fund name (case-insensitive) in the ETE report. |
+| Euronext Athens bond | `source_config.symbol` | Exact ISIN in the official daily Excel file; the symbol is retained for identification/logging. |
+| Borsa Italiana BTP | No additional per-instrument field | Exact ISIN on the supported XMIL/MOT history endpoint. |
 
-For every new instrument, confirm that the source reports the intended currency and quote convention. For bonds, explicitly establish whether the price is clean or dirty; never substitute a last price, bid/ask midpoint or another exchange's price for the selected source's closing price.
+For example, an Euronext bond needs only one YAML entry:
 
+```yaml
+  - isin: GRC123456789
+    name: Example company bond
+    type: bond
+    source: euronext_athens_corporate_bonds
+    currency: EUR
+    quote_kind: clean_price
+    source_config:
+      symbol: EXAMPLEB1
+```
+
+An ETE fund uses its exact report identity:
+
+```yaml
+  - isin: GRF000123456
+    name: Example mutual fund
+    type: mutual_fund
+    source: ethe_daily_report
+    currency: EUR
+    quote_kind: nav
+    source_config:
+      fund_name: "EXACT NAME IN ETE REPORT"
+      company_id: "34"
+      category: ALL
+```
+
+The 3K funds currently use both `3k_pdf` and `3k_ethe`. Keep `source: 3k_pdf` for the PDF adapter and add `additional_sources: [3k_ethe]` to enable the ETE-by-ISIN adapter as well. This allows multiple independent sources to contribute to the same ISIN feed without duplicating its security definition.
+
+For every new instrument, confirm the source reports the intended currency and quote convention. For bonds, establish whether the price is clean or dirty; never substitute a last price, bid/ask midpoint or another exchange's price for the selected source's closing price.
 ### 3. Add or update tests
 
 Add tests under `tests/` for the relevant collector. Use a small, representative fixture based on the source's actual response format (HTML, Excel workbook, PDF text or JSON).
