@@ -36,7 +36,7 @@ jobs:
       - name: Run test suite
         run: |
           pip install pytest
-          pytest
+          python -m pytest
       - name: Collect recent 3K fund NAVs (append-only)
         run: python -m src.main --source 3k --days 7
       - name: Collect 3K mutual fund NAVs from ETE by ISIN (append-only)
