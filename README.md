@@ -65,9 +65,10 @@ At minimum, test that:
 - the correct date and NAV/closing-price field are used;
 - missing, zero, duplicate or unexpected instrument rows are rejected or ignored as appropriate.
 
-Run the test suite locally:
+Install the test runner and run the test suite locally:
 
 ```powershell
+pip install pytest
 pytest
 ```
 
@@ -120,11 +121,11 @@ https://costantis.github.io/pp-greek-securities/json/<ISIN>.json
 
 ```powershell
 py -3.12 -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-Run an individual source with `python -m src.main --source <source> --days 7`. The default source is `all`.
+Run an individual source with `python -m src.main --source <source> --days 7`. Use an explicit source name for routine checks. The `all` option also invokes the experimental Frankfurt collector, which is currently not operational.
 
 ## Broker CSV historical import
 
