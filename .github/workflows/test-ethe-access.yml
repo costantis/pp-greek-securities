@@ -1,6 +1,10 @@
 name: Test ETE data access
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/test-ethe-access.yml"
   workflow_dispatch:
     inputs:
       report_date:
