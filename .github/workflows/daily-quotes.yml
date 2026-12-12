@@ -33,6 +33,8 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Inspect official bank bulletin endpoints (read-only)
+        run: python -m src.probe_bank_sources
       - name: Collect official 3K fund NAVs
         run: python -m src.main --source 3k --years 3
       - name: Commit quote JSON
