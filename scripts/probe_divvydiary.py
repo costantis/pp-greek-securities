@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 from urllib.parse import urljoin
 
@@ -34,11 +33,14 @@ def browser_probe() -> None:
         page = browser.new_page(locale="en-US")
         responses = []
         api_payloads = []
+        js_urls = set()
 
         def capture_response(response):
             if "divvydiary.com" not in response.url:
                 return
             responses.append((response.status, response.url))
+            if response.url.endswith(".js"):
+                js_urls.add(response.url)
             if "api.divvydiary.com" in response.url:
                 try:
                     body = response.text()
@@ -56,20 +58,46 @@ def browser_probe() -> None:
             response = page.goto(URLS["english"], wait_until="domcontentloaded", timeout=60000)
             print(f"browser_initial_status={response.status if response else None}", flush=True)
             page.wait_for_load_state("networkidle", timeout=30000)
-            page.wait_for_timeout(8000)
+            page.wait_for_timeout(5000)
             print(f"browser_final_url={page.url}", flush=True)
             print(f"browser_title={page.title()}", flush=True)
             body = re.sub(r"\\s+", " ", page.locator("body").inner_text(timeout=15000))
-            print("browser_body=" + body[:5000], flush=True)
+            print("browser_body=" + body[:3500], flush=True)
+
             print("browser_responses:", flush=True)
             for status, url in responses:
                 print(f"{status} {url}", flush=True)
+
             print("browser_api_payloads:", flush=True)
             for payload in api_payloads:
                 print("API_STATUS=" + str(payload["status"]), flush=True)
                 print("API_URL=" + payload["url"], flush=True)
                 print("API_CONTENT_TYPE=" + payload["content_type"], flush=True)
                 print("API_BODY=" + payload["body"], flush=True)
+
+            print("frontend_endpoint_candidates:", flush=True)
+            for js_url in sorted(js_urls):
+                try:
+                    js_response = page.request.get(js_url, timeout=30000)
+                    if js_response.status != 200:
+                        continue
+                    js_text = js_response.text()
+                    # Extract API host/path literals and nearby price/history-related strings.
+                    patterns = [
+                        r'["\']https?://api\\.divvydiary\\.com[^"\']+',
+                        r'["\'][^"\']{0,100}(?:history|historical|price|quote|chart|timeseries)[^"\']{0,100}["\']',
+                        r'["\'][^"\']{0,100}/symbols/[^"\']{0,160}["\']',
+                    ]
+                    found = set()
+                    for pattern in patterns:
+                        found.update(re.findall(pattern, js_text, flags=re.I))
+                    if found:
+                        print("JS_ASSET=" + js_url, flush=True)
+                        for item in sorted(found):
+                            print("JS_CANDIDATE=" + item[:500], flush=True)
+                except Exception as exc:
+                    print(f"JS_SCAN_ERROR={js_url} {type(exc).__name__}: {exc}", flush=True)
+
             print("browser_isin_present=" + str("XS2800678224" in body), flush=True)
             print("browser_xfra_present=" + str("XFRA" in body), flush=True)
         finally:
@@ -108,23 +136,10 @@ def main() -> None:
         soup = BeautifulSoup(response.text, "html.parser")
         print("title=" + (soup.title.get_text(" ", strip=True) if soup.title else "(none)"), flush=True)
         print("exact_isin_present=" + str("XS2800678224" in response.text), flush=True)
-
         page_text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True))
-        print("body_excerpt=" + page_text[:1600], flush=True)
+        print("body_excerpt=" + page_text[:1200], flush=True)
         if label == "robots_txt":
             print("robots_body=" + response.text, flush=True)
-
-        print("script_sources:", flush=True)
-        for tag in soup.find_all("script", src=True):
-            script_url = urljoin(response.url, tag["src"])
-            print(script_url, flush=True)
-            try:
-                js_response = session.get(script_url, timeout=30)
-                print(f"script_status={js_response.status_code} bytes={len(js_response.content)}", flush=True)
-                if js_response.status_code == 200 and script_url.endswith("/js/script.js"):
-                    print("script_excerpt=" + re.sub(r"\\s+", " ", js_response.text[:5000]), flush=True)
-            except requests.RequestException as exc:
-                print(f"script_error={type(exc).__name__}: {exc}", flush=True)
 
     session.close()
 
