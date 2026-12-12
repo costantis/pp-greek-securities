@@ -1,0 +1,84 @@
+name: Test ETE data access
+
+on:
+  workflow_dispatch:
+    inputs:
+      report_date:
+        description: "ETE report date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-09"
+
+permissions:
+  contents: read
+
+jobs:
+  test-ethe-access:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch ETE daily report
+        env:
+          REPORT_DATE: ${{ inputs.report_date }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import requests
+          from bs4 import BeautifulSoup
+
+          report_date = os.environ["REPORT_DATE"]
+          url = "https://data.ethe.org.gr/index.php"
+          params = {
+              "companyID": "12",
+              "lang": "el",
+              "mfCategory": "NEWNOFOF",
+              "newmenu": "Y",
+              "option": "com_statistic",
+              "reportDate": report_date,
+              "view": "mfmcinformation",
+          }
+          headers = {
+              "User-Agent": (
+                  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+              ),
+              "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+              "Accept-Language": "el,en-US;q=0.9,en;q=0.8",
+          }
+
+          try:
+              response = requests.get(url, params=params, headers=headers, timeout=30)
+          except requests.RequestException as exc:
+              print(f"REQUEST_ERROR: {type(exc).__name__}: {exc}")
+              sys.exit(1)
+
+          print(f"HTTP_STATUS: {response.status_code}")
+          print(f"FINAL_URL: {response.url}")
+          print(f"CONTENT_TYPE: {response.headers.get('Content-Type', '')}")
+          print(f"BODY_LENGTH: {len(response.text)}")
+          response.raise_for_status()
+
+          soup = BeautifulSoup(response.text, "html.parser")
+          target = "ALPHA GLOBAL ALLOCATION"
+          matches = []
+          for row in soup.find_all("tr"):
+              cells = [" ".join(cell.stripped_strings) for cell in row.find_all(["th", "td"])]
+              row_text = " | ".join(cells)
+              if target in row_text.upper():
+                  matches.append(row_text)
+
+          if matches:
+              print("MATCHING_ROWS:")
+              for row in matches:
+                  print(row)
+          else:
+              page_text = " ".join(soup.stripped_strings)
+              marker = page_text.upper().find(target)
+              print("TARGET_ROW_NOT_FOUND")
+              print("PAGE_TEXT_EXCERPT:")
+              print(page_text[max(0, marker - 300):marker + 1200] if marker >= 0 else page_text[:1500])
+              sys.exit(2)
+          PY
