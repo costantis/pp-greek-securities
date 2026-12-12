@@ -9,19 +9,23 @@ from io import BytesIO
 import requests
 from openpyxl import load_workbook
 
-from .common import merge_quotes, parse_decimal
+from .common import merge_quotes, parse_decimal, securities_for_source
 
 BASE_URL = (
     "https://athens.euronext.com/en/market-data/statistics/"
     "eod-closing-prices/regulated/bonds/0/{date}/xlsx"
 )
-BONDS = {
-    "GRC3931237D6": "MYTILB2",   # Metlen
-    "GRC281121BD8": "ELHAB1",    # Elvalhalcor
-    "GRC3371241B9": "OTOELB1",   # Autohellas
-    "GRC1451259D4": "GEKTERNAB4",# GEK Terna
-    "GRC2451266D7": "LMDB4",     # LAMDA Development
-}
+def configured_bonds() -> dict[str, dict[str, str]]:
+    """Read Euronext ISINs and exchange symbols from the central inventory."""
+    bonds = {}
+    for security in securities_for_source("euronext_athens_corporate_bonds"):
+        source_config = security.get("source_config") or {}
+        symbol = source_config.get("symbol")
+        if not symbol:
+            raise ValueError(f"{security['isin']}: missing Euronext source_config.symbol")
+        bonds[security["isin"]] = {"name": security["name"], "symbol": str(symbol)}
+    return bonds
+
 
 
 def _normalise_header(value: object) -> str:
@@ -37,7 +41,7 @@ def _as_price(value: object) -> float:
 def extract_quotes(content: bytes, report_date: date,
                    requested_isins: tuple[str, ...] | None = None) -> dict[str, dict]:
     """Read Euronext's official corporate-bond Excel closing-price file."""
-    wanted = set(requested_isins or BONDS)
+    wanted = set(requested_isins if requested_isins is not None else configured_bonds())
     workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
     matches: dict[str, list[float]] = {isin: [] for isin in wanted}
 
@@ -110,7 +114,11 @@ def collect(days: int = 7, timeout: int = 45,
         "Accept": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*",
     })
 
-    quotes_by_isin: dict[str, list[dict]] = {isin: [] for isin in BONDS}
+    bonds = configured_bonds()
+    if not bonds:
+        logging.info("No securities configured for Euronext Athens corporate bonds")
+        return {}
+    quotes_by_isin: dict[str, list[dict]] = {isin: [] for isin in bonds}
     today = date.today()
     current = today - timedelta(days=days - 1)
 
@@ -123,7 +131,7 @@ def collect(days: int = 7, timeout: int = 45,
                     for isin, quote in quotes.items():
                         quotes_by_isin[isin].append(quote)
                         logging.info("Euronext %s (%s): close %.4f dated %s",
-                                     isin, BONDS[isin], quote["close"], quote["date"])
+                                     isin, bonds[isin]["symbol"], quote["close"], quote["date"])
                 else:
                     logging.info("No Euronext corporate-bond file for %s", current)
             except (requests.RequestException, ValueError) as exc:
