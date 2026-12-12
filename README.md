@@ -1,24 +1,134 @@
 # Greek securities quotes for Portfolio Performance
 
-A GitHub Actions project publishing static JSON quote feeds.
+A GitHub Actions project that collects historical and daily security prices and publishes static JSON quote feeds for [Portfolio Performance](https://www.portfolio-performance.info/).
 
-## Status
+## Current automated coverage
 
-- 3K daily bulletin collector for `GRF000455003`, `GRF000135001`, `GRF000365004` (parser and full three-year coverage must be validated against live bulletins before relying on output).
-- Broker CSV importer for historical backfills.
-- Seven other automatic source adapters are not implemented yet; no prices are fabricated.
-- Bond clean/dirty-price conventions and Air Baltic quote quality must be confirmed before automation.
+The **Daily quotes** workflow runs Monday to Friday at 20:30 UTC and can also be started manually from GitHub Actions. Each collector looks back over the most recent seven calendar days to recover from weekends, holidays or temporary source failures.
+
+| Collector | Source | Current coverage | Quote type |
+|---|---|---|---|
+| `3k` | [3K daily bulletins](https://www.3kip.gr/el/daily-prices) | 3K Greek Value and International Equity (PDF matching enabled) | Fund NAV |
+| `3k-ethe` | [ETE daily fund report](https://data.ethe.org.gr/) | Three 3K funds, matched by exact ISIN | Fund NAV |
+| `ethe` | [ETE daily fund report](https://data.ethe.org.gr/) | Alpha Global Allocation and Eurobank Target Maturity III and VII | Fund NAV |
+| `euronext-athens` | [Euronext Athens daily closing-price Excel](https://athens.euronext.com/en/market-data/statistics/eod-closing-prices/regulated/bonds) | Metlen, Elvalhalcor, Autohellas, GEK Terna and LAMDA bonds | Closing (clean) price |
+| `borsa-italiana` | [Borsa Italiana chart history](https://www.borsaitaliana.it/) | Two Italian BTPs | Unadjusted closing price |
+
+The 3K Premier Income fund is included in the ETE collector. Its 3K PDF matching is deliberately disabled until the fund/ISIN match is independently verified.
+
+The Air Baltic Frankfurt collector is currently **not part of the scheduled workflow**: the Frankfurt API returned HTTP 403. Do not treat its configuration entry as an active daily feed. The Greek Treasury Bill is excluded from automatic collection.
+
+## Adding a new security
+
+First check whether the security can be collected by one of the existing source adapters. Prefer an official source, verify the exact ISIN, and establish what the reported value represents before enabling automatic publication.
+
+### 1. Add the security metadata
+
+Add an entry under `securities:` in `config/securities.yml`. Keep the ISIN exact and unique.
+
+For example, a bond quoted by Euronext Athens:
+
+```yaml
+  - isin: GRC123456789
+    name: Example company bond
+    type: bond
+    source: euronext_athens_corporate_bonds
+    currency: EUR
+    quote_kind: clean_price
+    status: "Official Euronext Athens closing price; clean price"
+```
+
+Use the appropriate `type`, `source`, `currency` and `quote_kind`. The configuration is the project's security inventory; some collectors also have their own explicit instrument registries, which must be updated in the next step.
+
+### 2. Register the security with its collector
+
+Update the matching source-specific registry. Adding a row to `config/securities.yml` alone is not sufficient for collectors that use hard-coded registries.
+
+| Source | Files to update | What to add |
+|---|---|---|
+| 3K PDF | `config/securities.yml` | Set `source: 3k_pdf`, add the exact `pdf_match` text used in the bulletin, and set `daily_enabled: true`. Leave it false until the PDF row and NAV position have been verified. |
+| 3K via ETE | `src/collect_3k_ethe.py` and `config/securities.yml` | Add the ISIN to the `ISINS` tuple. The collector matches the first report column by exact ISIN. |
+| Alpha / Eurobank / other ETE fund | `src/collect_ethe.py` and `config/securities.yml` | Add an entry to `FUNDS` keyed by ISIN, with the exact report fund name, `company_id`, `category` and the fund's reference URL. The report row is matched by exact fund name (case-insensitive); do not use partial or fuzzy matching. |
+| Euronext Athens bond | `src/collect_euronext_athens.py` and `config/securities.yml` | Add the ISIN and its exact exchange symbol to `BONDS`. The collector reads the closing-price column from the official daily Excel file. |
+| Borsa Italiana BTP | `src/collect_borsa_italiana.py` and `config/securities.yml` | Add the ISIN and a descriptive name to `BONDS`. Confirm that the instrument is available on the supported XMIL/MOT history endpoint and that the returned instrument code matches the ISIN. |
+
+For every new instrument, confirm that the source reports the intended currency and quote convention. For bonds, explicitly establish whether the price is clean or dirty; never substitute a last price, bid/ask midpoint or another exchange's price for the selected source's closing price.
+
+### 3. Add or update tests
+
+Add tests under `tests/` for the relevant collector. Use a small, representative fixture based on the source's actual response format (HTML, Excel workbook, PDF text or JSON).
+
+At minimum, test that:
+
+- the exact ISIN or exact fund name is selected;
+- similarly named instruments are not confused;
+- the correct date and NAV/closing-price field are used;
+- missing, zero, duplicate or unexpected instrument rows are rejected or ignored as appropriate.
+
+Run the test suite locally:
+
+```powershell
+pytest
+```
+
+### 4. Test the collector before enabling scheduled publication
+
+From the repository root, activate the virtual environment and run only the relevant collector over the recent seven-day window:
+
+```powershell
+python -m src.main --source euronext-athens --days 7
+```
+
+Replace `euronext-athens` with `3k`, `3k-ethe`, `ethe` or `borsa-italiana` as appropriate.
+
+Inspect `public/json/<ISIN>.json` and compare at least a few dates and values against the source. Check the first and last dates, numeric precision, currency and clean/dirty-price convention. Do not enable a new mapping just because the request succeeded: the returned instrument and values must be verified.
+
+For a 3K PDF historical scan, the collector also supports:
+
+```powershell
+python -m src.main --source 3k --years 3 --verbose
+```
+
+The other current daily adapters use a seven-day incremental window; historical backfills for them need to be sourced and checked separately.
+
+### 5. Confirm append-only behaviour
+
+The scheduled collectors call `merge_quotes(..., overwrite_existing=False)`. They:
+
+- append dates that are not already in the feed;
+- skip dates already present, even if the source returns a different value;
+- preserve existing manually entered or previously collected history.
+
+Do not change this policy casually. If an existing date needs correction, handle that as a deliberate, reviewed data correction rather than as part of routine collection.
+
+### 6. Check workflow integration
+
+If the security uses one of the five collectors already listed in `.github/workflows/daily-quotes.yml`, **no workflow change is needed**. Once its registry and tests are updated, the next scheduled run will include it.
+
+If a genuinely new source is required, implement a new collector module and tests, then:
+1. import and dispatch it in `src/main.py` (including a `--source` choice);
+2. add a step for it in `.github/workflows/daily-quotes.yml`;
+3. verify a manual GitHub Actions run and the GitHub Pages deployment.
+
+After deployment, the feed is available at:
+
+```text
+https://costantis.github.io/pp-greek-securities/json/<ISIN>.json
+```
 
 ## Local setup (Windows PowerShell)
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
-python -m src.main --source 3k --years 3 --verbose
 ```
 
-## Broker CSV import
+Run an individual source with `python -m src.main --source <source> --days 7`. The default source is `all`.
+
+## Broker CSV historical import
+
+A broker CSV can be used for a historical backfill:
 
 Single-security CSV with `Date,Quote`:
 
@@ -32,13 +142,11 @@ Combined CSV with `ISIN,Date,Quote`:
 python -m src.import_broker_csv --file incoming/all-securities.csv
 ```
 
-Pass `--date-column`, `--quote-column`, or `--isin-column` for broker-specific headings. Review `reports/import-report.csv` after import. Save Excel exports as CSV first. Never commit account statements, holdings, client identifiers or credentials.
+Pass `--date-column`, `--quote-column` or `--isin-column` for broker-specific headings. Review `reports/import-report.csv` and the resulting JSON carefully. Unlike the scheduled collectors, the CSV importer can replace a value for an existing date, so back up the feed and check duplicate dates before importing. Save Excel exports as CSV first. Never commit account statements, holdings, client identifiers or credentials.
 
 ## GitHub Pages
 
-Enable **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow runs weekdays at 20:30 UTC and on demand. Published URLs follow:
-
-`https://costantis.github.io/pp-greek-securities/json/<ISIN>.json`
+Enable **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow publishes the contents of `public/` after each successful run.
 
 ## Portfolio Performance
 
@@ -47,17 +155,12 @@ For each security, choose JSON under Historical Quotes, enter its feed URL, and 
 - Date path: `$[*].date`
 - Close path: `$[*].close`
 
-The feed is an array of `{date, close}` objects. Set the security currency correctly in Portfolio Performance; no FX conversion is performed.
+The feed is an array of `{date, close}` objects, with dates in `YYYY-MM-DD` format. Set the security currency correctly in Portfolio Performance; no FX conversion is performed.
 
-## Data quality
+## Data quality and maintenance
 
-Do not mix bond clean and dirty prices. For Air Baltic, prefer a recent actual trade; otherwise use a firm two-sided quote only when the spread is reasonable. Stale or indicative quotes should not be treated as fresh closes. The Treasury bill price convention (price per 100 versus amount) must be confirmed.
-
-## Sources to validate
-
-- 3K daily prices: https://www.3kip.gr/el/daily-prices
-- ETHE fund data: https://data.ethe.org.gr/
-- Euronext Athens bonds: https://athens.euronext.com/en/market-data/instruments/bonds
-- Bank of Greece HDAT: https://www.bankofgreece.gr/en/main-tasks/markets/hdat/pre-trade-data
-
-Source pages and PDF layouts can change. Inspect collector logs and coverage before relying on quotes for valuation or tax reporting.
+- Use exact ISIN matching wherever the source provides an ISIN. If it does not, verify the exact instrument name and source-specific identifier.
+- Do not mix bond clean and dirty prices or prices from different venues.
+- Do not publish indicative, stale or unverified prices as daily closes.
+- A source page, API or report layout can change. Inspect collector logs and feed coverage after changes and after manual runs.
+- Keep source-specific parsing tests up to date whenever a collector or source format changes.
