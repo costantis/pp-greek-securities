@@ -25,7 +25,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install parser dependencies
-        run: pip install requests beautifulsoup4
-      - name: Test public DivvyDiary page access
-        run: python scripts/probe_divvydiary.py
+      - name: Install browser
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Render DivvyDiary public page
+        run: python scripts/probe_divvydiary.py --browser
