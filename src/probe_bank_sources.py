@@ -18,7 +18,7 @@ def inspect(name: str, url: str, session: requests.Session) -> None:
     response = session.get(url, timeout=45)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
-    print(f"\\n=== {name.upper()} ===")
+    print(f"\n=== {name.upper()} ===")
     print(f"URL: {response.url}")
     print(f"STATUS: {response.status_code}; CONTENT-TYPE: {response.headers.get('content-type')}; BYTES: {len(response.content)}")
     print(f"TITLE: {soup.title.get_text(' ', strip=True) if soup.title else '(none)'}")
@@ -73,7 +73,7 @@ def inspect(name: str, url: str, session: requests.Session) -> None:
             body = js.text
         except requests.RequestException:
             continue
-        patterns = re.compile(r"[^\\s\"']{0,100}(?:api/|/api|bulletin|deltio|download|search|history|date)[^\\s\"']{0,180}", re.I)
+        patterns = re.compile(r"[^\s\"']{0,100}(?:api/|/api|bulletin|deltio|download|search|history|date)[^\s\"']{0,180}", re.I)
         matches = list(dict.fromkeys(patterns.findall(body)))
         if matches:
             print(f"FROM {script_url}")
