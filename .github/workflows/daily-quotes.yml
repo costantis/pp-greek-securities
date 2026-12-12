@@ -33,6 +33,9 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Probe finanzen.net Air Baltic pages (diagnostic only)
+        continue-on-error: true
+        run: python scripts/probe_finanzen.py
       - name: Collect recent 3K fund NAVs (append-only)
         run: python -m src.main --source 3k --days 7
       - name: Collect 3K mutual fund NAVs from ETE by ISIN (append-only)
