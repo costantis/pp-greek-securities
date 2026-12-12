@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from urllib.parse import urljoin, urlparse
@@ -25,7 +26,44 @@ HEADERS = {
 }
 
 
+def browser_probe() -> None:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(locale="en-US")
+        responses = []
+        page.on("response", lambda response: responses.append(
+            (response.status, response.url)
+            if "divvydiary.com" in response.url else None
+        ))
+        try:
+            response = page.goto(URLS["english"], wait_until="domcontentloaded", timeout=60000)
+            print(f"browser_initial_status={response.status if response else None}", flush=True)
+            page.wait_for_load_state("networkidle", timeout=30000)
+            page.wait_for_timeout(8000)
+            print(f"browser_final_url={page.url}", flush=True)
+            print(f"browser_title={page.title()}", flush=True)
+            body = re.sub(r"\\s+", " ", page.locator("body").inner_text(timeout=15000))
+            print("browser_body=" + body[:5000], flush=True)
+            print("browser_responses:", flush=True)
+            for item in responses:
+                if item:
+                    print(f"{item[0]} {item[1]}", flush=True)
+            print("browser_isin_present=" + str("XS2800678224" in body), flush=True)
+            print("browser_xfra_present=" + str("XFRA" in body), flush=True)
+        finally:
+            browser.close()
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--browser", action="store_true")
+    args = parser.parse_args()
+    if args.browser:
+        browser_probe()
+        return
+
     session = requests.Session()
     session.headers.update(HEADERS)
 
