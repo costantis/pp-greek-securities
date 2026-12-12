@@ -10,6 +10,8 @@ from bs4 import BeautifulSoup
 from .common import merge_quotes, parse_decimal, securities_for_source
 
 URL = "https://data.ethe.org.gr/index.php"
+
+
 def configured_isins() -> tuple[str, ...]:
     return tuple(security["isin"] for security in securities_for_source("3k_ethe"))
 
