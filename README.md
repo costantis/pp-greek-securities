@@ -133,7 +133,7 @@ Do not change this policy casually. If an existing date needs correction, handle
 
 ### 6. Check workflow integration
 
-If the security uses one of the five collectors already listed in `.github/workflows/daily-quotes.yml`, **no workflow change is needed**. Once its registry and tests are updated, the next scheduled run will include it.
+If the security uses one of the five collectors already listed in `.github/workflows/daily-quotes.yml`, **no workflow change is needed**. Once its YAML mapping and tests are updated, the next scheduled run will include it.
 
 If a genuinely new source is required, implement a new collector module and tests, then:
 1. import and dispatch it in `src/main.py` (including a `--source` choice);
