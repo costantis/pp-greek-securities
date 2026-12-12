@@ -15,6 +15,7 @@ securities:
     pdf_match: "Τράπεζα Αττικής Premier Income Ομολογιακό"
     daily_enabled: false
     status: "Daily updates paused until the fund/ISIN match is verified; existing JSON history is preserved"
+    additional_sources: [3k_ethe]
 
   - isin: GRF000135001
     name: 3K Greek Value Domestic Equity - Class E
@@ -24,6 +25,7 @@ securities:
     quote_kind: nav
     pdf_match: "Greek Value Μετοχικό Εσωτερικού - Ε"
     daily_enabled: true
+    additional_sources: [3k_ethe]
 
   - isin: GRF000365004
     name: 3K International Equity - Class E
@@ -33,6 +35,7 @@ securities:
     quote_kind: nav
     pdf_match: "Μετοχικό Διεθνές - E"
     daily_enabled: true
+    additional_sources: [3k_ethe]
 
   - isin: XS2800678224
     name: Air Baltic Corporation 2024-2029
@@ -49,6 +52,10 @@ securities:
     currency: EUR
     quote_kind: nav
     url: "https://www.alphamutual.gr/el/ta-amoivaia-kefalaia-mas/alpha-global-allocation-mikto-classic"
+    source_config:
+      fund_name: "ALPHA GLOBAL ALLOCATION ΜΙΚΤΟ Classic"
+      company_id: "12"
+      category: NEWNOFOF
 
   - isin: GR0026445610
     name: Greek Treasury Bill
@@ -65,6 +72,10 @@ securities:
     currency: EUR
     quote_kind: nav
     url: "https://www.eurobankam.gr/el/pillarfunds/searchfund/gf-target-maturity-iii-bond-fund-omologiako"
+    source_config:
+      fund_name: "EUROBANK DIS GF TARGET MATURITY III ΟΜΟΛΟΓΙΑΚΟ"
+      company_id: "34"
+      category: ALL
 
   - isin: GRF000462009
     name: Eurobank DIS GF Target Maturity VII Bond Fund
@@ -73,6 +84,10 @@ securities:
     currency: EUR
     quote_kind: nav
     url: "https://www.eurobankam.gr/el/pillarfunds/searchfund/gf-target-maturity-vii-bond-fund-omologiako"
+    source_config:
+      fund_name: "EUROBANK DIS GF TARGET MATURITY VII ΟΜΟΛΟΓΙΑΚΟ"
+      company_id: "34"
+      category: ALL
 
   - isin: GRC3931237D6
     name: Metlen bond
@@ -81,6 +96,8 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Official Euronext Athens Excel closing price; clean price"
+    source_config:
+      symbol: MYTILB2
 
   - isin: GRC281121BD8
     name: Elvalhalcor bond
@@ -89,6 +106,8 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Official Euronext Athens Excel closing price; clean price"
+    source_config:
+      symbol: ELHAB1
 
   - isin: GRC3371241B9
     name: Autohellas bond
@@ -97,6 +116,8 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Official Euronext Athens Excel closing price; clean price"
+    source_config:
+      symbol: OTOELB1
 
   - isin: GRC1451259D4
     name: GEK Terna bond
@@ -105,6 +126,8 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Official Euronext Athens Excel closing price; clean price"
+    source_config:
+      symbol: GEKTERNAB4
 
   - isin: GRC2451266D7
     name: LAMDA Development bond
@@ -113,6 +136,8 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Official Euronext Athens Excel closing price; clean price"
+    source_config:
+      symbol: LMDB4
 
   - isin: IT0005421703
     name: BTP 1.80% March 2041
