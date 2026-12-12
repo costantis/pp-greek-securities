@@ -1,0 +1,51 @@
+from datetime import date
+
+import pytest
+
+from src.collect_3k_ethe import extract_quotes
+
+
+ETE_HTML = """
+<table>
+<tr><th>ISIN</th><th>Mutual Fund</th><th>Asset in €</th><th>Shares</th><th>Net Price in €</th><th>Return</th></tr>
+<tr><td>GRF000135001</td><td>3K A/K Greek Value Domestic Equity Fund</td>
+<td>40.755.865,12</td><td>1.293.772,46</td><td>31,5016</td><td>24,52%</td></tr>
+<tr><td>GRF000365004</td><td>3K Global Equity Fund</td>
+<td>26.465.093,57</td><td>2.399.324,11</td><td>11,0302</td><td>26,44%</td></tr>
+<tr><td>GRF000455003</td><td>3K/Bank of Attica Premier Income Bond Fund</td>
+<td>12.331.511,86</td><td>1.145.053,66</td><td>10,7694</td><td>0,36%</td></tr>
+<tr><td>GRF000569001</td><td>3K Premier Income Bond 2028</td>
+<td>27.544.715,31</td><td>2.753.213,76</td><td>10,0046</td><td>0,05%</td></tr>
+</table>
+"""
+
+
+def test_extracts_all_three_3k_funds_by_exact_isin():
+    assert extract_quotes(ETE_HTML, date(2026, 8, 6)) == {
+        "GRF000135001": {"date": "2026-08-06", "close": 31.5016},
+        "GRF000365004": {"date": "2026-08-06", "close": 11.0302},
+        "GRF000455003": {"date": "2026-08-06", "close": 10.7694},
+    }
+
+
+def test_does_not_confuse_premier_income_2028_with_bank_of_attica_fund():
+    html = ETE_HTML.replace(
+        '<tr><td>GRF000455003</td><td>3K/Bank of Attica Premier Income Bond Fund</td>\n'
+        '<td>12.331.511,86</td><td>1.145.053,66</td><td>10,7694</td><td>0,36%</td></tr>',
+        "",
+    )
+    quotes = extract_quotes(html, date(2026, 8, 6))
+    assert "GRF000455003" not in quotes
+    assert "GRF000569001" not in quotes
+
+
+def test_rejects_duplicate_isin_rows():
+    duplicate = ETE_HTML.replace("</table>", ETE_HTML.split("<table>")[1].split("</table>")[0] + "</table>")
+    with pytest.raises(ValueError, match="found 2"):
+        extract_quotes(duplicate, date(2026, 8, 6))
+
+
+def test_returns_only_requested_isins():
+    assert extract_quotes(
+        ETE_HTML, date(2026, 8, 6), ("GRF000365004",)
+    ) == {"GRF000365004": {"date": "2026-08-06", "close": 11.0302}}
