@@ -35,7 +35,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Collect recent 3K fund NAVs (append-only)
         run: python -m src.main --source 3k --days 7
-      - name: Collect Alpha Global Allocation NAV from ETE (append-only)
+      - name: Collect Alpha and Eurobank mutual fund NAVs from ETE (append-only)
         run: python -m src.main --source ethe --days 7
       - name: Commit quote JSON
         run: |
