@@ -7,30 +7,28 @@ from datetime import date, timedelta
 import requests
 from bs4 import BeautifulSoup
 
-from .common import merge_quotes, parse_decimal
+from .common import merge_quotes, parse_decimal, securities_for_source
 
 URL = "https://data.ethe.org.gr/index.php"
 
-FUNDS = {
-    "GRF000212008": {
-        "name": "ALPHA GLOBAL ALLOCATION ΜΙΚΤΟ Classic",
-        "company_id": "12",
-        "category": "NEWNOFOF",
-        "url": "https://www.alphamutual.gr/el/ta-amoivaia-kefalaia-mas/alpha-global-allocation-mikto-classic",
-    },
-    "GRF000411006": {
-        "name": "EUROBANK DIS GF TARGET MATURITY III ΟΜΟΛΟΓΙΑΚΟ",
-        "company_id": "34",
-        "category": "ALL",
-        "url": "https://www.eurobankam.gr/el/pillarfunds/searchfund/gf-target-maturity-iii-bond-fund-omologiako",
-    },
-    "GRF000462009": {
-        "name": "EUROBANK DIS GF TARGET MATURITY VII ΟΜΟΛΟΓΙΑΚΟ",
-        "company_id": "34",
-        "category": "ALL",
-        "url": "https://www.eurobankam.gr/el/pillarfunds/searchfund/gf-target-maturity-vii-bond-fund-omologiako",
-    },
-}
+def configured_funds() -> dict[str, dict[str, str]]:
+    """Read ETE report identifiers from the central security inventory."""
+    funds = {}
+    for security in securities_for_source("ethe_daily_report"):
+        source_config = security.get("source_config") or {}
+        required = ("fund_name", "company_id", "category")
+        missing = [key for key in required if not source_config.get(key)]
+        if missing:
+            raise ValueError(
+                f"{security['isin']}: missing ETE source_config fields: {', '.join(missing)}"
+            )
+        funds[security["isin"]] = {
+            "name": source_config["fund_name"],
+            "company_id": str(source_config["company_id"]),
+            "category": str(source_config["category"]),
+        }
+    return funds
+
 
 
 def extract_quotes(html: str, report_date: date, fund_names: dict[str, str]) -> dict[str, dict]:
@@ -93,11 +91,16 @@ def collect(days: int = 7, timeout: int = 45, request_delay: float = 0.15) -> di
         "Accept-Language": "el-GR,el;q=0.9,en;q=0.8",
     })
 
+    funds = configured_funds()
+    if not funds:
+        logging.info("No securities configured for the ETE daily report source")
+        return {}
+
     fund_groups: dict[tuple[str, str], dict[str, str]] = {}
-    for isin, fund in FUNDS.items():
+    for isin, fund in funds.items():
         fund_groups.setdefault((fund["company_id"], fund["category"]), {})[isin] = fund["name"]
 
-    quotes_by_isin: dict[str, list[dict]] = {isin: [] for isin in FUNDS}
+    quotes_by_isin: dict[str, list[dict]] = {isin: [] for isin in funds}
     today = date.today()
     current = today - timedelta(days=days - 1)
 
