@@ -10,7 +10,7 @@ on:
       report_date:
         description: "ETE report date (YYYY-MM-DD)"
         required: true
-        default: "2026-12-09"
+        default: "2026-12-10"
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
         run: pip install requests beautifulsoup4
       - name: Fetch ETE daily report
         env:
-          REPORT_DATE: ${{ inputs.report_date || '2026-12-09' }}
+          REPORT_DATE: ${{ inputs.report_date || '2026-12-10' }}
         run: |
           python - <<'PY'
           import os
