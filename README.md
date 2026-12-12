@@ -100,7 +100,7 @@ Install the test runner and run the test suite locally:
 
 ```powershell
 pip install pytest
-pytest
+python -m pytest
 ```
 
 ### 4. Test the collector before enabling scheduled publication
