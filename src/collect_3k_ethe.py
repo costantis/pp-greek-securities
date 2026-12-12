@@ -7,18 +7,16 @@ from datetime import date, timedelta
 import requests
 from bs4 import BeautifulSoup
 
-from .common import merge_quotes, parse_decimal
+from .common import merge_quotes, parse_decimal, securities_for_source
 
 URL = "https://data.ethe.org.gr/index.php"
-ISINS = (
-    "GRF000135001",  # 3K Greek Value Domestic Equity - Class E
-    "GRF000365004",  # 3K Global Equity - Class R
-    "GRF000455003",  # 3K/Bank of Attica Premier Income Bond - Class R
-)
+def configured_isins() -> tuple[str, ...]:
+    return tuple(security["isin"] for security in securities_for_source("3k_ethe"))
 
 
-def extract_quotes(html: str, report_date: date, isins: tuple[str, ...] = ISINS) -> dict[str, dict]:
+def extract_quotes(html: str, report_date: date, isins: tuple[str, ...] | None = None) -> dict[str, dict]:
     """Extract NAVs by exact ISIN from ETE's market-data-by-date report."""
+    isins = isins if isins is not None else configured_isins()
     soup = BeautifulSoup(html, "html.parser")
     rows_by_isin: dict[str, list[list[str]]] = {isin: [] for isin in isins}
 
@@ -75,7 +73,11 @@ def collect(days: int = 7, timeout: int = 45, request_delay: float = 0.15) -> di
         "Accept-Language": "en-US,en;q=0.9,el;q=0.8",
     })
 
-    quotes_by_isin: dict[str, list[dict]] = {isin: [] for isin in ISINS}
+    isins = configured_isins()
+    if not isins:
+        logging.info("No securities configured for the 3K ETE source")
+        return {}
+    quotes_by_isin: dict[str, list[dict]] = {isin: [] for isin in isins}
     today = date.today()
     current = today - timedelta(days=days - 1)
 
@@ -93,7 +95,7 @@ def collect(days: int = 7, timeout: int = 45, request_delay: float = 0.15) -> di
                         "3K ETE %s: NAV %.4f dated %s",
                         isin, quote["close"], quote["date"],
                     )
-                missing = set(ISINS) - set(quotes)
+                missing = set(isins) - set(quotes)
                 if missing:
                     logging.warning("3K ETE report %s has no row for: %s", current, ", ".join(sorted(missing)))
             if request_delay:
