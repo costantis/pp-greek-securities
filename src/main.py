@@ -4,11 +4,12 @@ import logging
 from .collect_3k import collect as collect_3k
 from .collect_ethe import collect as collect_ethe
 from .collect_3k_ethe import collect as collect_3k_ethe
+from .collect_euronext_athens import collect as collect_euronext_athens
 
 
 def main():
     parser = argparse.ArgumentParser(description="Update Portfolio Performance JSON quote feeds")
-    parser.add_argument("--source", choices=["3k", "3k-ethe", "ethe", "all"], default="all")
+    parser.add_argument("--source", choices=["3k", "3k-ethe", "ethe", "euronext-athens", "all"], default="all")
     parser.add_argument("--years", type=int, default=3)
     parser.add_argument("--days", type=int, default=None,
                         help="Incremental lookback in calendar days")
@@ -21,7 +22,8 @@ def main():
         collect_3k_ethe(days=args.days or 7)
     if args.source in ("ethe", "all"):
         collect_ethe(days=args.days or 7)
-    logging.info("Automatic adapters for bond securities are not enabled yet.")
+    if args.source in ("euronext-athens", "all"):
+        collect_euronext_athens(days=args.days or 7)
 
 
 if __name__ == "__main__":
