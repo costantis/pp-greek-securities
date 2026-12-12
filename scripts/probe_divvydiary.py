@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -33,10 +33,25 @@ def browser_probe() -> None:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(locale="en-US")
         responses = []
-        page.on("response", lambda response: responses.append(
-            (response.status, response.url)
-            if "divvydiary.com" in response.url else None
-        ))
+        api_payloads = []
+
+        def capture_response(response):
+            if "divvydiary.com" not in response.url:
+                return
+            responses.append((response.status, response.url))
+            if "api.divvydiary.com" in response.url:
+                try:
+                    body = response.text()
+                except Exception as exc:
+                    body = f"<body unavailable: {type(exc).__name__}: {exc}>"
+                api_payloads.append({
+                    "status": response.status,
+                    "url": response.url,
+                    "content_type": response.headers.get("content-type", ""),
+                    "body": body[:16000],
+                })
+
+        page.on("response", capture_response)
         try:
             response = page.goto(URLS["english"], wait_until="domcontentloaded", timeout=60000)
             print(f"browser_initial_status={response.status if response else None}", flush=True)
@@ -47,9 +62,14 @@ def browser_probe() -> None:
             body = re.sub(r"\\s+", " ", page.locator("body").inner_text(timeout=15000))
             print("browser_body=" + body[:5000], flush=True)
             print("browser_responses:", flush=True)
-            for item in responses:
-                if item:
-                    print(f"{item[0]} {item[1]}", flush=True)
+            for status, url in responses:
+                print(f"{status} {url}", flush=True)
+            print("browser_api_payloads:", flush=True)
+            for payload in api_payloads:
+                print("API_STATUS=" + str(payload["status"]), flush=True)
+                print("API_URL=" + payload["url"], flush=True)
+                print("API_CONTENT_TYPE=" + payload["content_type"], flush=True)
+                print("API_BODY=" + payload["body"], flush=True)
             print("browser_isin_present=" + str("XS2800678224" in body), flush=True)
             print("browser_xfra_present=" + str("XFRA" in body), flush=True)
         finally:
@@ -68,7 +88,7 @@ def main() -> None:
     session.headers.update(HEADERS)
 
     for label, url in [*URLS.items(), ("robots_txt", "https://divvydiary.com/robots.txt")]:
-        print(f"\n=== {label} ===", flush=True)
+        print(f"\\n=== {label} ===", flush=True)
         try:
             response = session.get(url, timeout=30)
         except requests.RequestException as exc:
@@ -82,7 +102,7 @@ def main() -> None:
             flush=True,
         )
         if response.status_code != 200:
-            print(response.text[:500].replace("\n", " "), flush=True)
+            print(response.text[:500].replace("\\n", " "), flush=True)
             continue
 
         soup = BeautifulSoup(response.text, "html.parser")
@@ -93,12 +113,7 @@ def main() -> None:
         print("body_excerpt=" + page_text[:1600], flush=True)
         if label == "robots_txt":
             print("robots_body=" + response.text, flush=True)
-        for marker in ("XS2800678224", "XFRA", "Quote Currency", "Value", "Air Baltic", "16.5"):
-            pos = page_text.lower().find(marker.lower())
-            if pos >= 0:
-                print(f"TEXT[{marker}]={page_text[max(0, pos-160):pos+600]}", flush=True)
 
-        print("robots_directives_not_checked_here", flush=True)
         print("script_sources:", flush=True)
         for tag in soup.find_all("script", src=True):
             script_url = urljoin(response.url, tag["src"])
@@ -106,38 +121,10 @@ def main() -> None:
             try:
                 js_response = session.get(script_url, timeout=30)
                 print(f"script_status={js_response.status_code} bytes={len(js_response.content)}", flush=True)
-                if js_response.status_code == 200 and "divvydiary.com/js/script.js" in script_url:
-                    js_text = js_response.text
-                    print("script_excerpt=" + re.sub(r"\\s+", " ", js_text[:5000]), flush=True)
-                    js_candidates = set(re.findall(r"""(?:https?[^"'\\s<>]+|/[^"'\\s<>]+)""", js_text))
-                    for candidate in sorted(js_candidates):
-                        if any(k in candidate.lower() for k in ("api", "graphql", "price", "quote", "security", "symbol")):
-                            print("script_candidate=" + urljoin(script_url, candidate)[:700], flush=True)
+                if js_response.status_code == 200 and script_url.endswith("/js/script.js"):
+                    print("script_excerpt=" + re.sub(r"\\s+", " ", js_response.text[:5000]), flush=True)
             except requests.RequestException as exc:
                 print(f"script_error={type(exc).__name__}: {exc}", flush=True)
-        for tag in soup.find_all("link", href=True):
-            if tag.get("rel") and ("modulepreload" in tag.get("rel") or "stylesheet" in tag.get("rel")):
-                print("asset_link=" + urljoin(response.url, tag["href"]), flush=True)
-
-        # Report inline JSON/data references and likely price/history endpoints.
-        candidates = set()
-        patterns = [
-            r"""https?[^"'\\s<>]+""",
-            r"""(?:/|\\./)[^"'\\s<>]*(?:api|graphql|price|quote|history|bond|security)[^"'\\s<>]*""",
-        ]
-        for pattern in patterns:
-            candidates.update(re.findall(pattern, response.text, flags=re.I))
-        print("candidate_urls:", flush=True)
-        for item in sorted(candidates):
-            if any(k in item.lower() for k in ("api", "graphql", "price", "quote", "history", "bond", "security")):
-                print(urljoin(response.url, item)[:700], flush=True)
-
-        # Extract script blocks containing the exact ISIN or likely price keys.
-        for idx, tag in enumerate(soup.find_all("script")):
-            raw = tag.string or tag.get_text()
-            if "XS2800678224" in raw or re.search(r'"(?:price|quote|isin|exchange|mic)"', raw, re.I):
-                compact = re.sub(r"\\s+", " ", raw)
-                print(f"INLINE_SCRIPT[{idx}]={compact[:1800]}", flush=True)
 
     session.close()
 
