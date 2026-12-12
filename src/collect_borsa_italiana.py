@@ -21,7 +21,6 @@ TOKEN_RE = re.compile(r'token="([^"]+)"')
 
 
 
-
 def _parse_date(value: str) -> date:
     return datetime.strptime(str(value), "%Y%m%d").date()
 
