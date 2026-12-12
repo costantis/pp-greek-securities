@@ -8,7 +8,7 @@ import unicodedata
 from datetime import date, datetime, timedelta
 from urllib.parse import urljoin
 
-import fitz
+import pymupdf
 import requests
 import yaml
 from bs4 import BeautifulSoup
@@ -38,7 +38,7 @@ def parse_date(s: str) -> date:
 
 
 def pdf_text(content: bytes) -> str:
-    with fitz.open(stream=content, filetype="pdf") as doc:
+    with pymupdf.open(stream=content, filetype="pdf") as doc:
         return "\n".join(page.get_text("text", sort=True) for page in doc)
 
 
