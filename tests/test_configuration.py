@@ -45,3 +45,9 @@ def test_excluded_and_paused_sources_remain_distinct():
         for security in securities_for_source("3k_pdf")
         if security["isin"] == "GRF000455003"
     )
+
+
+def test_frankfurt_venue_is_configured_not_hardcoded():
+    securities = securities_for_source("boerse_frankfurt_xfra")
+    assert len(securities) == 1
+    assert securities[0]["source_config"]["mic"] == "XFRA"
