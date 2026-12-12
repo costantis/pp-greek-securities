@@ -15,6 +15,8 @@ BASE_URL = (
     "https://athens.euronext.com/en/market-data/statistics/"
     "eod-closing-prices/regulated/bonds/0/{date}/xlsx"
 )
+
+
 def configured_bonds() -> dict[str, dict[str, str]]:
     """Read Euronext ISINs and exchange symbols from the central inventory."""
     bonds = {}
@@ -25,7 +27,6 @@ def configured_bonds() -> dict[str, dict[str, str]]:
             raise ValueError(f"{security['isin']}: missing Euronext source_config.symbol")
         bonds[security["isin"]] = {"name": security["name"], "symbol": str(symbol)}
     return bonds
-
 
 
 def _normalise_header(value: object) -> str:
