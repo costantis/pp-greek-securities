@@ -43,6 +43,8 @@ jobs:
         run: python -m src.main --source euronext-athens --days 7
       - name: Collect Borsa Italiana BTP closing prices (append-only)
         run: python -m src.main --source borsa-italiana --days 7
+      - name: Collect Air Baltic Frankfurt XFRA daily clean closing price (append-only)
+        run: python -m src.main --source boerse-frankfurt --days 7
       - name: Commit quote JSON
         run: |
           git config user.name "github-actions[bot]"
