@@ -45,7 +45,7 @@ securities:
   - isin: GRF000212008
     name: Alpha Global Allocation Μικτό Classic
     type: mutual_fund
-    source: alpha_product_page
+    source: ethe_daily_report
     currency: EUR
     quote_kind: nav
     url: "https://www.alphamutual.gr/el/ta-amoivaia-kefalaia-mas/alpha-global-allocation-mikto-classic"
