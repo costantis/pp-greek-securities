@@ -105,3 +105,11 @@ securities:
     currency: EUR
     quote_kind: clean_price
     status: "Official Euronext Athens Excel closing price; clean price"
+
+  - isin: GRC2451266D7
+    name: LAMDA Development bond
+    type: bond
+    source: euronext_athens_corporate_bonds
+    currency: EUR
+    quote_kind: clean_price
+    status: "Official Euronext Athens Excel closing price; clean price"
