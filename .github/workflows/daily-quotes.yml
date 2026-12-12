@@ -33,8 +33,8 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Collect official 3K fund NAVs
-        run: python -m src.main --source 3k --years 3
+      - name: Collect recent 3K fund NAVs (append-only)
+        run: python -m src.main --source 3k --days 7
       - name: Collect Alpha Global Allocation NAV
         run: python -m src.main --source alpha
       - name: Commit quote JSON
