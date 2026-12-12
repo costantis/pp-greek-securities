@@ -25,7 +25,7 @@ def securities_for_source(source: str) -> list[dict]:
     return [
         security for security in securities
         if security.get("source") == source
-        or source in security.get("additional_sources", [])
+        or source in (security.get("additional_sources") or [])
     ]
 
 
