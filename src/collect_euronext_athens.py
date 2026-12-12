@@ -20,6 +20,7 @@ BONDS = {
     "GRC281121BD8": "ELHAB1",    # Elvalhalcor
     "GRC3371241B9": "OTOELB1",   # Autohellas
     "GRC1451259D4": "GEKTERNAB4",# GEK Terna
+    "GRC2451266D7": "LMDB4",     # LAMDA Development
 }
 
 
