@@ -4,8 +4,29 @@ import json
 from pathlib import Path
 from typing import Iterable
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_JSON = ROOT / "public" / "json"
+CONFIG_PATH = ROOT / "config" / "securities.yml"
+
+
+def load_securities_config() -> dict:
+    """Load the single source of truth for configured securities."""
+    config = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8")) or {}
+    if not isinstance(config.get("securities"), list):
+        raise ValueError(f"Invalid securities configuration in {CONFIG_PATH}")
+    return config
+
+
+def securities_for_source(source: str) -> list[dict]:
+    """Return securities assigned to a primary or additional collector source."""
+    securities = load_securities_config()["securities"]
+    return [
+        security for security in securities
+        if security.get("source") == source
+        or source in security.get("additional_sources", [])
+    ]
 
 
 def load_existing(isin: str) -> dict[str, float]:
