@@ -51,6 +51,7 @@ Put all source-specific matching information under `source_config` in the same s
 | Alpha / Eurobank / other ETE fund | `source_config.fund_name`, `company_id`, `category` | Exact fund name (case-insensitive) in the ETE report. |
 | Euronext Athens bond | `source_config.symbol` | Exact ISIN in the official daily Excel file; the symbol is retained for identification/logging. |
 | Borsa Italiana BTP | No additional per-instrument field | Exact ISIN on the supported XMIL/MOT history endpoint. |
+| Börse Frankfurt XFRA (currently paused) | `source_config.mic` | Exact ISIN and venue; not scheduled while the API returns HTTP 403. |
 
 For example, an Euronext bond needs only one YAML entry:
 
@@ -83,6 +84,7 @@ An ETE fund uses its exact report identity:
 The 3K funds currently use both `3k_pdf` and `3k_ethe`. Keep `source: 3k_pdf` for the PDF adapter and add `additional_sources: [3k_ethe]` to enable the ETE-by-ISIN adapter as well. This allows multiple independent sources to contribute to the same ISIN feed without duplicating its security definition.
 
 For every new instrument, confirm the source reports the intended currency and quote convention. For bonds, establish whether the price is clean or dirty; never substitute a last price, bid/ask midpoint or another exchange's price for the selected source's closing price.
+
 ### 3. Add or update tests
 
 Add tests under `tests/` for the relevant collector. Use a small, representative fixture based on the source's actual response format (HTML, Excel workbook, PDF text or JSON).
