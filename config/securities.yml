@@ -77,15 +77,31 @@ securities:
   - isin: GRC3931237D6
     name: Metlen bond
     type: bond
-    source: broker_csv_pending
+    source: euronext_athens_corporate_bonds
     currency: EUR
-    quote_kind: clean_or_dirty_must_confirm
-    status: "Confirm clean/dirty convention"
+    quote_kind: clean_price
+    status: "Official Euronext Athens Excel closing price; clean price"
 
   - isin: GRC281121BD8
     name: Elvalhalcor bond
     type: bond
-    source: broker_csv_pending
+    source: euronext_athens_corporate_bonds
     currency: EUR
-    quote_kind: clean_or_dirty_must_confirm
-    status: "Confirm clean/dirty convention"
+    quote_kind: clean_price
+    status: "Official Euronext Athens Excel closing price; clean price"
+
+  - isin: GRC3371241B9
+    name: Autohellas bond
+    type: bond
+    source: euronext_athens_corporate_bonds
+    currency: EUR
+    quote_kind: clean_price
+    status: "Official Euronext Athens Excel closing price; clean price"
+
+  - isin: GRC1451259D4
+    name: GEK Terna bond
+    type: bond
+    source: euronext_athens_corporate_bonds
+    currency: EUR
+    quote_kind: clean_price
+    status: "Official Euronext Athens Excel closing price; clean price"
