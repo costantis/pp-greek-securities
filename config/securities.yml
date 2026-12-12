@@ -39,36 +39,36 @@ securities:
     status: "No validated automatic source yet"
 
   - isin: GRF000212008
-    name: Alpha fund - verify exact official name
+    name: Alpha Global Allocation Μικτό Classic
     type: mutual_fund
-    source: broker_csv_pending
+    source: alpha_product_page
     currency: EUR
     quote_kind: nav
-    status: "Confirm official name and source before automation"
+    url: "https://www.alphamutual.gr/el/ta-amoivaia-kefalaia-mas/alpha-global-allocation-mikto-classic"
 
   - isin: GR0026445610
     name: Greek Treasury Bill
     type: treasury_bill
-    source: broker_csv_pending
+    source: excluded
     currency: EUR
     quote_kind: broker_valuation
-    status: "Confirm whether broker quote is price per 100 or amount"
+    status: "Excluded from automatic collection as requested"
 
   - isin: GRF000411006
-    name: Eurobank fund - verify exact official name
+    name: Eurobank DIS GF Target Maturity III Bond Fund
     type: mutual_fund
     source: broker_csv_pending
     currency: EUR
     quote_kind: nav
-    status: "Confirm official name and source before automation"
+    status: "Official source adapter not implemented yet"
 
   - isin: GRF000462009
-    name: Eurobank fund - verify exact official name
+    name: Eurobank DIS GF Target Maturity VII Bond Fund
     type: mutual_fund
     source: broker_csv_pending
     currency: EUR
     quote_kind: nav
-    status: "Confirm official name and source before automation"
+    status: "Official source adapter not implemented yet"
 
   - isin: GRC3931237D6
     name: Metlen bond
