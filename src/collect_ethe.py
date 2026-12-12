@@ -11,6 +11,7 @@ from .common import merge_quotes, parse_decimal, securities_for_source
 
 URL = "https://data.ethe.org.gr/index.php"
 
+
 def configured_funds() -> dict[str, dict[str, str]]:
     """Read ETE report identifiers from the central security inventory."""
     funds = {}
@@ -28,7 +29,6 @@ def configured_funds() -> dict[str, dict[str, str]]:
             "category": str(source_config["category"]),
         }
     return funds
-
 
 
 def extract_quotes(html: str, report_date: date, fund_names: dict[str, str]) -> dict[str, dict]:
