@@ -61,18 +61,18 @@ securities:
   - isin: GRF000411006
     name: Eurobank DIS GF Target Maturity III Bond Fund
     type: mutual_fund
-    source: broker_csv_pending
+    source: ethe_daily_report
     currency: EUR
     quote_kind: nav
-    status: "Official source adapter not implemented yet"
+    url: "https://www.eurobankam.gr/el/pillarfunds/searchfund/gf-target-maturity-iii-bond-fund-omologiako"
 
   - isin: GRF000462009
     name: Eurobank DIS GF Target Maturity VII Bond Fund
     type: mutual_fund
-    source: broker_csv_pending
+    source: ethe_daily_report
     currency: EUR
     quote_kind: nav
-    status: "Official source adapter not implemented yet"
+    url: "https://www.eurobankam.gr/el/pillarfunds/searchfund/gf-target-maturity-vii-bond-fund-omologiako"
 
   - isin: GRC3931237D6
     name: Metlen bond
