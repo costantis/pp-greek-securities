@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-from .common import merge_quotes
+from .common import merge_quotes, securities_for_source
 
 CHART_TOKEN_URL = (
     "https://grafici.borsaitaliana.it/interactive-chart/"
@@ -19,10 +19,7 @@ HISTORY_URL = (
 )
 TOKEN_RE = re.compile(r'token="([^"]+)"')
 
-BONDS = {
-    "IT0005421703": "BTP 1.80% Mar 2041",
-    "IT0005583486": "BTP Valore Mar 2030",
-}
+
 
 
 def _parse_date(value: str) -> date:
@@ -102,7 +99,12 @@ def collect(days: int = 7, timeout: int = 45,
     try:
         token = _warmup(session, timeout)
         added_by_isin = {}
-        for index, (isin, name) in enumerate(BONDS.items()):
+        bonds = securities_for_source("borsa_italiana_btp")
+        if not bonds:
+            logging.info("No securities configured for Borsa Italiana")
+            return {}
+        for index, security in enumerate(bonds):
+            isin, name = security["isin"], security["name"]
             if index and request_delay:
                 time.sleep(request_delay)
             payload = _fetch_history(session, token, isin, timeout)
