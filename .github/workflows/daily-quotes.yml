@@ -35,6 +35,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Collect recent 3K fund NAVs (append-only)
         run: python -m src.main --source 3k --days 7
+      - name: Collect 3K mutual fund NAVs from ETE by ISIN (append-only)
+        run: python -m src.main --source 3k-ethe --days 7
       - name: Collect Alpha and Eurobank mutual fund NAVs from ETE (append-only)
         run: python -m src.main --source ethe --days 7
       - name: Commit quote JSON
