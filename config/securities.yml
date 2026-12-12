@@ -13,6 +13,8 @@ securities:
     currency: EUR
     quote_kind: nav
     pdf_match: "Τράπεζα Αττικής Premier Income Ομολογιακό"
+    daily_enabled: false
+    status: "Daily updates paused until the fund/ISIN match is verified; existing JSON history is preserved"
 
   - isin: GRF000135001
     name: 3K Greek Value Domestic Equity - Class E
@@ -21,6 +23,7 @@ securities:
     currency: EUR
     quote_kind: nav
     pdf_match: "Greek Value Μετοχικό Εσωτερικού - Ε"
+    daily_enabled: true
 
   - isin: GRF000365004
     name: 3K International Equity - Class E
@@ -29,6 +32,7 @@ securities:
     currency: EUR
     quote_kind: nav
     pdf_match: "Μετοχικό Διεθνές - E"
+    daily_enabled: true
 
   - isin: XS2800678224
     name: Air Baltic Corporation 2024-2029
