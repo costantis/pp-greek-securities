@@ -53,6 +53,8 @@ def main() -> None:
 
         page_text = re.sub(r"\\s+", " ", soup.get_text(" ", strip=True))
         print("body_excerpt=" + page_text[:1600], flush=True)
+        if label == "robots_txt":
+            print("robots_body=" + response.text, flush=True)
         for marker in ("XS2800678224", "XFRA", "Quote Currency", "Value", "Air Baltic", "16.5"):
             pos = page_text.lower().find(marker.lower())
             if pos >= 0:
@@ -61,7 +63,23 @@ def main() -> None:
         print("robots_directives_not_checked_here", flush=True)
         print("script_sources:", flush=True)
         for tag in soup.find_all("script", src=True):
-            print(urljoin(response.url, tag["src"]), flush=True)
+            script_url = urljoin(response.url, tag["src"])
+            print(script_url, flush=True)
+            try:
+                js_response = session.get(script_url, timeout=30)
+                print(f"script_status={js_response.status_code} bytes={len(js_response.content)}", flush=True)
+                if js_response.status_code == 200 and "divvydiary.com/js/script.js" in script_url:
+                    js_text = js_response.text
+                    print("script_excerpt=" + re.sub(r"\\s+", " ", js_text[:5000]), flush=True)
+                    js_candidates = set(re.findall(r"""(?:https?[^"'\\s<>]+|/[^"'\\s<>]+)""", js_text))
+                    for candidate in sorted(js_candidates):
+                        if any(k in candidate.lower() for k in ("api", "graphql", "price", "quote", "security", "symbol")):
+                            print("script_candidate=" + urljoin(script_url, candidate)[:700], flush=True)
+            except requests.RequestException as exc:
+                print(f"script_error={type(exc).__name__}: {exc}", flush=True)
+        for tag in soup.find_all("link", href=True):
+            if tag.get("rel") and ("modulepreload" in tag.get("rel") or "stylesheet" in tag.get("rel")):
+                print("asset_link=" + urljoin(response.url, tag["href"]), flush=True)
 
         # Report inline JSON/data references and likely price/history endpoints.
         candidates = set()
