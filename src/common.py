@@ -7,6 +7,7 @@ from typing import Iterable
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_JSON = ROOT / "public" / "json"
 
+
 def load_existing(isin: str) -> dict[str, float]:
     path = PUBLIC_JSON / f"{isin}.json"
     if not path.exists():
@@ -21,7 +22,14 @@ def load_existing(isin: str) -> dict[str, float]:
     except (ValueError, KeyError, TypeError) as exc:
         raise RuntimeError(f"Invalid existing feed {path}: {exc}") from exc
 
-def merge_quotes(isin: str, quotes: Iterable[dict], *, replace: bool = False) -> int:
+
+def merge_quotes(
+    isin: str,
+    quotes: Iterable[dict],
+    *,
+    replace: bool = False,
+    overwrite_existing: bool = True,
+) -> int:
     existing = {} if replace else load_existing(isin)
     before = len(existing)
     for row in quotes:
@@ -29,6 +37,8 @@ def merge_quotes(isin: str, quotes: Iterable[dict], *, replace: bool = False) ->
         value = float(row["close"])
         if value <= 0:
             raise ValueError(f"{isin}: non-positive quote on {d}: {value}")
+        if d in existing and not overwrite_existing:
+            continue
         existing[d] = value
     ordered = [{"date": d, "close": round(existing[d], 8)} for d in sorted(existing)]
     PUBLIC_JSON.mkdir(parents=True, exist_ok=True)
@@ -37,6 +47,7 @@ def merge_quotes(isin: str, quotes: Iterable[dict], *, replace: bool = False) ->
         encoding="utf-8",
     )
     return len(existing) - before
+
 
 def parse_decimal(value: str) -> float:
     s = str(value).strip().replace("\u00a0", "").replace(" ", "")
