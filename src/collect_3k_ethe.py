@@ -54,7 +54,7 @@ def extract_quotes(html: str, report_date: date, isins: tuple[str, ...] | None =
     """Extract NAVs by exact ISIN, locating the NAV column from the report header."""
     isins = isins if isins is not None else configured_isins()
     soup = BeautifulSoup(html, "html.parser")
-    rows_by_isin: dict[str, list[float]] = {isin: [] for isin in isins}
+    rows_by_isin: dict[str, set[float]] = {isin: set() for isin in isins}
 
     for table in soup.find_all("table"):
         table_rows = table.find_all("tr")
@@ -77,18 +77,18 @@ def extract_quotes(html: str, report_date: date, isins: tuple[str, ...] | None =
                 raise ValueError(f"Could not identify the NAV column in ETE report for {report_date}")
             if len(cells) <= nav_index:
                 raise ValueError(f"Incomplete ETE row for {isin} on {report_date}")
-            rows_by_isin[isin].append(parse_decimal(cells[nav_index]))
+            rows_by_isin[isin].add(parse_decimal(cells[nav_index]))
 
     quotes = {}
     for isin in isins:
         matches = rows_by_isin[isin]
         if len(matches) > 1:
             raise ValueError(
-                f"Expected at most one row for {isin} on {report_date}, found {len(matches)}"
+                f"Conflicting NAV values for {isin} on {report_date}: {sorted(matches)}"
             )
         if not matches:
             continue
-        nav = matches[0]
+        nav = next(iter(matches))
         if nav <= 0:
             raise ValueError(f"Invalid non-positive NAV for {isin} on {report_date}: {nav}")
         quotes[isin] = {"date": report_date.isoformat(), "close": nav}
