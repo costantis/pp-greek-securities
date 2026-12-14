@@ -22,9 +22,9 @@ ETE_HTML = """
 
 def test_extracts_all_three_3k_funds_by_exact_isin():
     assert extract_quotes(ETE_HTML, date(2026, 8, 6)) == {
-        "GRF000135001": {"date": "2026-08-06", "close": 31.5016, "isin": "GRF000135001"},
-        "GRF000365004": {"date": "2026-08-06", "close": 11.0302, "isin": "GRF000365004"},
-        "GRF000455003": {"date": "2026-08-06", "close": 10.7694, "isin": "GRF000455003"},
+        "GRF000135001": {"date": "2026-08-06", "close": 31.5016},
+        "GRF000365004": {"date": "2026-08-06", "close": 11.0302},
+        "GRF000455003": {"date": "2026-08-06", "close": 10.7694},
     }
 
 
@@ -36,7 +36,7 @@ def test_finds_nav_by_header_when_column_order_changes():
     </table>
     """
     assert extract_quotes(reordered, date(2026, 8, 20), ("GRF000135001",)) == {
-        "GRF000135001": {"date": "2026-08-20", "close": 31.9665, "isin": "GRF000135001"}
+        "GRF000135001": {"date": "2026-08-20", "close": 31.9665}
     }
 
 
@@ -60,7 +60,7 @@ def test_rejects_duplicate_isin_rows():
 def test_returns_only_requested_isins():
     assert extract_quotes(
         ETE_HTML, date(2026, 8, 6), ("GRF000365004",)
-    ) == {"GRF000365004": {"date": "2026-08-06", "close": 11.0302, "isin": "GRF000365004"}}
+    ) == {"GRF000365004": {"date": "2026-08-06", "close": 11.0302}}
 
 
 def test_quarantines_extreme_nav_move():
