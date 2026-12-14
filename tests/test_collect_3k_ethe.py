@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from src.collect_3k_ethe import extract_quotes
+from src.collect_3k_ethe import extract_quotes, is_plausible_nav
 
 
 ETE_HTML = """
@@ -22,9 +22,21 @@ ETE_HTML = """
 
 def test_extracts_all_three_3k_funds_by_exact_isin():
     assert extract_quotes(ETE_HTML, date(2026, 8, 6)) == {
-        "GRF000135001": {"date": "2026-08-06", "close": 31.5016},
-        "GRF000365004": {"date": "2026-08-06", "close": 11.0302},
-        "GRF000455003": {"date": "2026-08-06", "close": 10.7694},
+        "GRF000135001": {"date": "2026-08-06", "close": 31.5016, "isin": "GRF000135001"},
+        "GRF000365004": {"date": "2026-08-06", "close": 11.0302, "isin": "GRF000365004"},
+        "GRF000455003": {"date": "2026-08-06", "close": 10.7694, "isin": "GRF000455003"},
+    }
+
+
+def test_finds_nav_by_header_when_column_order_changes():
+    reordered = """
+    <table>
+      <tr><th>ISIN</th><th>Fund</th><th>Net Price in €</th><th>Asset in €</th><th>Shares</th><th>Return</th></tr>
+      <tr><td>GRF000135001</td><td>Greek Value</td><td>31,9665</td><td>41.000</td><td>1.297.713</td><td>2%</td></tr>
+    </table>
+    """
+    assert extract_quotes(reordered, date(2026, 8, 20), ("GRF000135001",)) == {
+        "GRF000135001": {"date": "2026-08-20", "close": 31.9665, "isin": "GRF000135001"}
     }
 
 
@@ -48,4 +60,20 @@ def test_rejects_duplicate_isin_rows():
 def test_returns_only_requested_isins():
     assert extract_quotes(
         ETE_HTML, date(2026, 8, 6), ("GRF000365004",)
-    ) == {"GRF000365004": {"date": "2026-08-06", "close": 11.0302}}
+    ) == {"GRF000365004": {"date": "2026-08-06", "close": 11.0302, "isin": "GRF000365004"}}
+
+
+def test_quarantines_extreme_nav_move():
+    quote = {"date": "2026-08-20", "close": 1.145}
+    history = {"2026-08-19": 10.7616}
+    assert not is_plausible_nav(quote, history)
+
+
+def test_accepts_normal_nav_move():
+    quote = {"date": "2026-08-20", "close": 10.7615}
+    history = {"2026-08-19": 10.7616}
+    assert is_plausible_nav(quote, history)
+
+
+def test_first_observation_is_not_blocked_without_history():
+    assert is_plausible_nav({"date": "2026-08-20", "close": 1.145}, {})
