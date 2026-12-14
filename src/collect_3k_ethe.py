@@ -28,7 +28,7 @@ def _nav_column(headers: list[str]) -> int | None:
     return None
 
 
-def is_plausible_nav(quote: dict, history: dict[str, float], max_change_pct: float = 20.0) -> bool:
+def is_plausible_nav(quote: dict, history: dict[str, float], max_change_pct: float = 20.0, isin: str = "unknown") -> bool:
     """Reject likely column-shift errors against the most recent prior published NAV."""
     quote_date = str(quote["date"])
     previous_dates = [d for d in history if d < quote_date]
@@ -43,7 +43,7 @@ def is_plausible_nav(quote: dict, history: dict[str, float], max_change_pct: flo
     if change_pct > max_change_pct:
         logging.error(
             "3K ETE suspicious NAV for %s on %s: %.4f vs %.4f on %s (%.1f%% change); quarantined",
-            quote.get("isin", "unknown"), quote_date, current_close,
+            isin, quote_date, current_close,
             previous_close, previous_date, change_pct,
         )
         return False
@@ -91,7 +91,7 @@ def extract_quotes(html: str, report_date: date, isins: tuple[str, ...] | None =
         nav = matches[0]
         if nav <= 0:
             raise ValueError(f"Invalid non-positive NAV for {isin} on {report_date}: {nav}")
-        quotes[isin] = {"date": report_date.isoformat(), "close": nav, "isin": isin}
+        quotes[isin] = {"date": report_date.isoformat(), "close": nav}
 
     return quotes
 
@@ -141,7 +141,7 @@ def collect(days: int = 7, timeout: int = 45, request_delay: float = 0.15) -> di
             else:
                 for isin, quote in quotes.items():
                     history = load_existing(isin)
-                    if not is_plausible_nav(quote, history):
+                    if not is_plausible_nav(quote, history, isin=isin):
                         continue
                     quotes_by_isin[isin].append(
                         {"date": quote["date"], "close": quote["close"]}
