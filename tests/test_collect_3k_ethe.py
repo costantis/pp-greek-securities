@@ -51,10 +51,19 @@ def test_does_not_confuse_premier_income_2028_with_bank_of_attica_fund():
     assert "GRF000569001" not in quotes
 
 
-def test_rejects_duplicate_isin_rows():
+def test_ignores_identical_duplicate_isin_rows():
     duplicate = ETE_HTML.replace("</table>", ETE_HTML.split("<table>")[1].split("</table>")[0] + "</table>")
-    with pytest.raises(ValueError, match="found 2"):
-        extract_quotes(duplicate, date(2026, 8, 6))
+    assert extract_quotes(duplicate, date(2026, 8, 6))["GRF000455003"]["close"] == 10.7694
+
+
+def test_rejects_conflicting_duplicate_isin_rows():
+    conflicting = ETE_HTML.replace(
+        '<td>10,7694</td><td>0,36%</td></tr>',
+        '<td>10,7694</td><td>0,36%</td></tr>\n'
+        '<tr><td>GRF000455003</td><td>Duplicate</td><td>1</td><td>2</td><td>9,99</td><td>0%</td></tr>',
+    )
+    with pytest.raises(ValueError, match="Conflicting NAV values"):
+        extract_quotes(conflicting, date(2026, 8, 6))
 
 
 def test_returns_only_requested_isins():
