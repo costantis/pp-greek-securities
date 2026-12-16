@@ -6,7 +6,7 @@ on:
     paths-ignore:
       - 'public/json/**'
   schedule:
-    - cron: "30 20 * * 1-5"
+    - cron: "30 17 * * 1-5"
   workflow_dispatch:
 
 permissions:
